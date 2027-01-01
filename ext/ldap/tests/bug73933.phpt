@@ -1,13 +1,11 @@
 --TEST--
 Bug #73933 (error/segfault with ldap_mod_replace and opcache)
---SKIPIF--
-<?php
-require_once('skipif.inc');
-?>
+--EXTENSIONS--
+ldap
 --FILE--
 <?php
 /* We are assuming 3333 is not connectable */
-$ldap = ldap_connect('127.0.0.1', 3333);
+$ldap = ldap_connect('ldap://127.0.0.1:3333');
 
 ldap_mod_replace($ldap, '', array(
     'lockoutTime' => array(0),

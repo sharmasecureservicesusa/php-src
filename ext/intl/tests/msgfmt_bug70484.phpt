@@ -1,9 +1,7 @@
 --TEST--
 Bug #70484 selectordinal doesn't work with named parameters
---SKIPIF--
-<?php
-if (!extension_loaded('intl'))
-    die('skip intl extension not enabled');
+--EXTENSIONS--
+intl
 --FILE--
 <?php
 
@@ -90,4 +88,3 @@ string(11) "42,42-other"
 string(22) "2 147 483 643-other"
 string(26) "2 147 483 643,123-other"
 string(4) "five"
-

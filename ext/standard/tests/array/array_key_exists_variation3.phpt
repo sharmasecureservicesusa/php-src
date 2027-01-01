@@ -19,8 +19,8 @@ foreach($keys as $key) {
     echo "Pass float as \$key:\n";
     try {
         var_dump(array_key_exists($key, $search));
-    } catch (TypeError $exception) {
-        echo $exception->getMessage() . "\n";
+    } catch (Throwable $exception) {
+        echo $exception::class, ': ', $exception->getMessage(), "\n";
     }
     echo "Cast float to int:\n";
     var_dump(array_key_exists((int)$key, $search));
@@ -28,23 +28,29 @@ foreach($keys as $key) {
 
 echo "Done";
 ?>
---EXPECT--
+--EXPECTF--
 *** Testing array_key_exists() : usage variations ***
 
 -- Iteration 1 --
 Pass float as $key:
+
+Deprecated: Implicit conversion from float 1.23456789E-10 to int loses precision in %s on line %d
 bool(true)
 Cast float to int:
 bool(true)
 
 -- Iteration 1 --
 Pass float as $key:
+
+Deprecated: Implicit conversion from float 1.00000000000001 to int loses precision in %s on line %d
 bool(true)
 Cast float to int:
 bool(true)
 
 -- Iteration 1 --
 Pass float as $key:
+
+Deprecated: Implicit conversion from float 1.99999999999999 to int loses precision in %s on line %d
 bool(true)
 Cast float to int:
 bool(true)

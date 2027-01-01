@@ -1,14 +1,11 @@
 --TEST--
 Test mb_strstr() function : with empty needle
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_strstr') or die("skip mb_strstr() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=UTF-8
 --FILE--
 <?php
-
-mb_internal_encoding('UTF-8');
 
 $string_ascii = 'abc def';
 // Japanese string in UTF-8

@@ -1,12 +1,12 @@
 /*
    +----------------------------------------------------------------------+
-   | This source file is subject to version 3.01 of the PHP license,      |
-   | that is bundled with this package in the file LICENSE, and is        |
-   | available through the world-wide-web at the following url:           |
-   | http://www.php.net/license/3_01.txt                                  |
-   | If you did not receive a copy of the PHP license and are unable to   |
-   | obtain it through the world-wide-web, please send a note to          |
-   | license@php.net so we can mail you a copy immediately.               |
+   | Copyright © The PHP Group and Contributors.                          |
+   +----------------------------------------------------------------------+
+   | This source file is subject to the Modified BSD License that is      |
+   | bundled with this package in the file LICENSE, and is available      |
+   | through the World Wide Web at <https://www.php.net/license/>.        |
+   |                                                                      |
+   | SPDX-License-Identifier: BSD-3-Clause                                |
    +----------------------------------------------------------------------+
    | Authors: Stanislav Malyshev <stas@zend.com>                          |
    +----------------------------------------------------------------------+
@@ -19,21 +19,32 @@
 
 #include "../intl_error.h"
 
-#include <unicode/umsg.h>
+#ifdef __cplusplus
+#include <unicode/msgfmt.h>
+using icu::MessageFormat;
+U_NAMESPACE_BEGIN
+class TimeZone;
+U_NAMESPACE_END
+typedef icu::TimeZone MessageFormatTimeZone;
+#else
+typedef void MessageFormat;
+typedef void MessageFormatTimeZone;
+#endif
 
 typedef struct {
 	// error hangling
 	intl_error      error;
 
 	// formatter handling
-	UMessageFormat* umsgf;
+	MessageFormat *umsgf;
 	char*			orig_format;
 	zend_ulong		orig_format_len;
 	HashTable*		arg_types;
 	int				tz_set; /* if we've already the time zone in sub-formats */
+	MessageFormatTimeZone *tz; /* icu::TimeZone in use, owned; NULL means PHP's default time zone, taken on the next format() */
+	bool			tz_explicit; /* tz was set with setTimeZone(), rather than kept from the default */
 } msgformat_data;
 
-msgformat_data* msgformat_data_create( void );
 void msgformat_data_init( msgformat_data* mf_data );
 void msgformat_data_free( msgformat_data* mf_data );
 

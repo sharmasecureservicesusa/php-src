@@ -1,13 +1,14 @@
 --TEST--
 imagecreatefromwbmp with invalid wbmp
+--EXTENSIONS--
+gd
 --SKIPIF--
 <?php
-    if (!function_exists('imagecreatefromwbmp')) die("skip gd extension not available\n");
     if (!GD_BUNDLED) die("skip requires bundled GD library\n");
 ?>
 --FILE--
 <?php
-$filename = __DIR__ . '/_tmp.wbmp';
+$filename = __DIR__ . '/_tmp_createfromwbmp2.wbmp';
 $fp = fopen($filename,"wb");
 if (!$fp) {
     exit("Failed to create <$filename>");

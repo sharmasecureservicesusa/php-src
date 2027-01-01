@@ -1,8 +1,9 @@
 --TEST--
 imagecreatefromstring
+--EXTENSIONS--
+gd
 --SKIPIF--
 <?php
-        if (!function_exists('imagecreatefromstring')) die("skip gd extension not available\n");
         if (!function_exists('imagepng')) die("skip no imagpng()\n");
 ?>
 --FILE--
@@ -54,7 +55,7 @@ unlink($dir . '/p.png');
 try {
     imagecreatefromstring('');
 } catch (ValueError $exception) {
-    echo $exception->getMessage() . "\n";
+    echo $exception::class, ': ', $exception->getMessage(), "\n";
 }
 //random string > 12
 $im = imagecreatefromstring(' asdf jklp foo');

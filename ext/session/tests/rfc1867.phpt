@@ -1,22 +1,17 @@
 --TEST--
 session rfc1867
 --INI--
-file_uploads=1
+display_startup_errors=0
 upload_max_filesize=1024
-session.save_path=
-session.name=PHPSESSID
 session.use_strict_mode=0
-session.use_cookies=1
 session.use_only_cookies=0
 session.upload_progress.enabled=1
 session.upload_progress.cleanup=0
-session.upload_progress.prefix=upload_progress_
-session.upload_progress.name=PHP_SESSION_UPLOAD_PROGRESS
-session.upload_progress.freq=1%
 session.upload_progress.min_freq=0.000000001
-session.save_handler=files
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
+<?php include 'skipif.inc'; ?>
 --COOKIE--
 PHPSESSID=rfc1867
 --GET--
@@ -54,8 +49,10 @@ string(%d) "rfc1867"
 bool(true)
 array(2) {
   ["file1"]=>
-  array(5) {
+  array(6) {
     ["name"]=>
+    string(9) "file1.txt"
+    ["full_path"]=>
     string(9) "file1.txt"
     ["type"]=>
     string(0) ""
@@ -67,8 +64,10 @@ array(2) {
     int(1)
   }
   ["file2"]=>
-  array(5) {
+  array(6) {
     ["name"]=>
+    string(9) "file2.txt"
+    ["full_path"]=>
     string(9) "file2.txt"
     ["type"]=>
     string(0) ""

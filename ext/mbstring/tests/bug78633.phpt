@@ -1,8 +1,9 @@
 --TEST--
 Bug #78633 (Heap buffer overflow (read) in mb_eregi)
+--EXTENSIONS--
+mbstring
 --SKIPIF--
 <?php
-if (!extension_loaded('mbstring')) die('skip mbstring extension not available');
 if (!function_exists('mb_eregi')) die('skip mb_eregi function not available');
 ?>
 --FILE--
@@ -14,5 +15,6 @@ if (is_bool($res)) {
     var_dump($res);
 }
 ?>
---EXPECT--
+--EXPECTF--
+Deprecated: Function mb_eregi() is deprecated since 8.6, because the underlying library is no longer maintained in %s on line %d
 ok

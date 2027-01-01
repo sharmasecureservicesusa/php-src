@@ -10,10 +10,6 @@ Test array_intersect() function : usage variations - assoc array with diff keys 
 
 echo "*** Testing array_intersect() : assoc array with diff keys to \$arr1 argument ***\n";
 
-// get an unset variable
-$unset_var = 10;
-unset ($unset_var);
-
 // get a heredoc string
 $heredoc = <<<EOT
 Hello world
@@ -37,16 +33,13 @@ $arrays = array (
              "\v\fworld" => 2.2, "pen\n" => 33),
        array("hello", $heredoc => "string"), // heredoc
 
-       // array with unset variable
-/*10*/ array( @$unset_var => "hello"),
-
        // array with mixed keys
 /*11*/ array('hello' => 1,  "fruit" => 2.2,
-              133 => "int", 444.432 => "float",
-             @$unset_var => "unset", $heredoc => "heredoc")
+              133 => "int",
+              $heredoc => "heredoc")
 );
 
-// array to be passsed to $arr2 argument
+// array to be passed to $arr2 argument
 $arr2 = array(1, "float", "f4", "hello", 2.2, 'color', "string", "pen\n", 11);
 
 // loop through each sub-array within $arrays to check the behavior of array_intersect()
@@ -135,29 +128,16 @@ array(2) {
   string(6) "string"
 }
 -- Iterator 8 --
-array(1) {
-  [""]=>
-  string(5) "hello"
-}
-array(1) {
-  [""]=>
-  string(5) "hello"
-}
--- Iterator 9 --
-array(3) {
+array(2) {
   ["hello"]=>
   int(1)
   ["fruit"]=>
   float(2.2)
-  [444]=>
-  string(5) "float"
 }
-array(3) {
+array(2) {
   ["hello"]=>
   int(1)
   ["fruit"]=>
   float(2.2)
-  [444]=>
-  string(5) "float"
 }
 Done

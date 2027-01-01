@@ -1,8 +1,8 @@
 --TEST--
 PharData::convertToZip|Tar|Phar() repeated (phardata_based archives)
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
-<?php if (!extension_loaded("zlib")) die("skip zlib not available"); ?>
+--EXTENSIONS--
+phar
+zlib
 --INI--
 phar.readonly=1
 --FILE--
@@ -50,7 +50,7 @@ try {
     var_dump(strlen($phar->getStub()));
     var_dump($phar->getAlias());
 } catch(Exception $e) {
-    echo $e->getMessage()."\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 echo "================ convertToTar(GZ) ====================\n";
@@ -72,20 +72,15 @@ try {
     var_dump(strlen($phar->getStub()));
     var_dump($phar->getAlias());
 } catch(Exception $e) {
-    echo $e->getMessage()."\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 ?>
 --CLEAN--
 <?php
-echo __DIR__ . '/' . basename(__FILE__, '.clean.php') . '.phar.gz' . "\n";
-
-unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.phar.gz');
-unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.tar.gz');
 unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.tar');
 unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.1.2.tar');
 unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.zip');
 unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.1.zip');
-
 ?>
 --EXPECT--
 =================== new PharData() ==================
@@ -107,7 +102,7 @@ bool(true)
 string(0) ""
 NULL
 ================= convertToPhar() ====================
-Cannot write out executable phar archive, phar is read-only
+UnexpectedValueException: Cannot write out executable phar archive, phar is read-only
 ================ convertToTar(GZ) ====================
 bool(false)
 bool(true)
@@ -115,4 +110,4 @@ bool(false)
 string(0) ""
 NULL
 ================= convertToPhar() ====================
-Cannot write out executable phar archive, phar is read-only
+UnexpectedValueException: Cannot write out executable phar archive, phar is read-only

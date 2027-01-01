@@ -1,15 +1,16 @@
 --TEST--
 Playing with SELECT FORMAT(...) AS _format - see also bugs.php.net/42378
+--EXTENSIONS--
+mysqli
 --SKIPIF--
 <?php
-require_once('skipif.inc');
-require_once('skipifconnectfailure.inc');
+require_once 'skipifconnectfailure.inc';
 ?>
 --INI--
 memory_limit=83886080
 --FILE--
 <?php
-    require_once("connect.inc");
+    require_once 'connect.inc';
 
     function create_table($link, $column, $min, $max, $engine, $offset) {
 
@@ -48,22 +49,15 @@ memory_limit=83886080
 
     function test_format($link, $format, $from, $order_by, $expected, $offset) {
 
-        if (!$stmt = mysqli_stmt_init($link)) {
-            printf("[%03d] Cannot create PS, [%d] %s\n",
-                $offset,
-                mysqli_errno($link), mysqli_error($link));
-            return false;
-        }
-
         if ($order_by)
             $sql = sprintf('SELECT %s AS _format FROM %s ORDER BY %s', $format, $from, $order_by);
         else
             $sql = sprintf('SELECT %s AS _format FROM %s', $format, $from);
 
-        if (!mysqli_stmt_prepare($stmt, $sql)) {
+        if (!$stmt = mysqli_prepare($link, $sql)) {
             printf("[%03d] Cannot prepare PS, [%d] %s\n",
                 $offset + 1,
-                mysqli_stmt_errno($stmt), mysqli_stmt_error($stmt));
+                mysqli_errno($link), mysqli_error($link));
             return false;
         }
 
@@ -153,7 +147,7 @@ memory_limit=83886080
     test_format($link, 'FORMAT(1234.567, 4)', 'DUAL', null, '1,234.5670', 50);
 
     mysqli_close($link);
-    require_once('table.inc');
+    require_once 'table.inc';
 
     /* select from existing table */
     test_format($link, 'FORMAT(id, 0)', 'test', null, '1', 60);
@@ -227,7 +221,7 @@ memory_limit=83886080
                 $current_targets = mt_rand(-100000, 100000) / 10;
                 do {
                     $trend = (mt_rand(0, 3) > 1) ? (mt_rand(-10000, 10000) / 100) : 'NULL';
-                } while (isset($values[$trend]));
+                } while (isset($values[(string)$trend]));
 
                 $sql = sprintf('INSERT INTO test(targetport, current_targets, maxreports, trend) VALUES (%d, %f, %s, %s)',
                     $i,
@@ -239,17 +233,12 @@ memory_limit=83886080
                     break 2;
                 }
                 if ($current_targets > 0 && $trend !== 'NULL')
-                    $values[$trend] = $i;
+                    $values[(string)$trend] = $i;
             }
             krsort($values);
 
-            if (!$stmt = mysqli_stmt_init($link)) {
+            if (!$stmt = mysqli_prepare($link, 'SELECT trend, targetport, FORMAT(trend, 2) FROM test WHERE current_targets > 0 AND trend IS NOT NULL ORDER BY trend DESC LIMIT 100')) {
                 printf("[302] [%d] %s\n", mysqli_errno($link), mysqli_error($link));
-                break;
-            }
-
-            if (!mysqli_stmt_prepare($stmt, 'SELECT trend, targetport, FORMAT(trend, 2) FROM test WHERE current_targets > 0 AND trend IS NOT NULL ORDER BY trend DESC LIMIT 100')) {
-                printf("[303] [%d] %s\n", mysqli_stmt_errno($link), mysqli_stmt_error($link));
                 break;
             }
 
@@ -283,13 +272,8 @@ memory_limit=83886080
             mysqli_stmt_close($stmt);
 
             // same but OO interface
-            if (!$stmt = mysqli_stmt_init($link)) {
+            if (!$stmt = $link->prepare('SELECT trend, targetport, FORMAT(trend, 2) FROM test WHERE current_targets > 0 AND trend IS NOT NULL ORDER BY trend DESC LIMIT 100')) {
                 printf("[307] [%d] %s\n", mysqli_errno($link), mysqli_error($link));
-                break;
-            }
-
-            if (!$stmt->prepare('SELECT trend, targetport, FORMAT(trend, 2) FROM test WHERE current_targets > 0 AND trend IS NOT NULL ORDER BY trend DESC LIMIT 100')) {
-                printf("[308] [%d] %s\n", mysqli_stmt_errno($link), mysqli_stmt_error($link));
                 break;
             }
 
@@ -334,7 +318,7 @@ memory_limit=83886080
 ?>
 --CLEAN--
 <?php
-	require_once("clean_table.inc");
+	require_once 'clean_table.inc';
 ?>
 --EXPECT--
 done!

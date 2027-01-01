@@ -1,8 +1,9 @@
 --TEST--
-Bug #46064 (Exception when creating ReflectionProperty object on dynamicly created property)
+Bug #46064 (Exception when creating ReflectionProperty object on dynamically created property)
 --FILE--
 <?php
 
+#[AllowDynamicProperties]
 class x {
     public $zzz = 2;
 }
@@ -22,8 +23,8 @@ var_dump($h->getValue($o));
 print "---------------------------\n";
 try {
     var_dump(new reflectionproperty($o, 'zz'));
-} catch (Exception $e) {
-    var_dump($e->getMessage());
+} catch (Throwable $e) {
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 var_dump(new reflectionproperty($o, 'zzz'));
@@ -32,6 +33,7 @@ class test {
     protected $a = 1;
 }
 
+#[AllowDynamicProperties]
 class bar extends test {
     public function __construct() {
         $this->foobar = 2;
@@ -62,7 +64,7 @@ array(1) {
 }
 int(1000)
 ---------------------------
-string(30) "Property x::$zz does not exist"
+ReflectionException: Property x::$zz does not exist
 object(ReflectionProperty)#%d (2) {
   ["name"]=>
   string(3) "zzz"

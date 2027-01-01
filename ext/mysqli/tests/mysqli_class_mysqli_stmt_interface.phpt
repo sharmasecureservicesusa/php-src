@@ -1,14 +1,14 @@
 --TEST--
 Interface of the class mysqli_stmt
+--EXTENSIONS--
+mysqli
 --SKIPIF--
 <?php
-    require_once('skipif.inc');
-    require_once('skipifconnectfailure.inc');
+    require_once 'skipifconnectfailure.inc';
 ?>
 --FILE--
 <?php
-    require('connect.inc');
-    require('table.inc');
+    require 'table.inc';
 
     $link = my_mysqli_connect($host, $user, $passwd, $db, $port, $socket);
     $stmt = new mysqli_stmt($link);
@@ -39,11 +39,9 @@ Interface of the class mysqli_stmt
         'store_result'      => true,
     );
 
-    if ($IS_MYSQLND) {
-        $expected_methods['get_result'] = true;
-        $expected_methods['more_results'] = true;
-        $expected_methods['next_result'] = true;
-    }
+    $expected_methods['get_result'] = true;
+    $expected_methods['more_results'] = true;
+    $expected_methods['next_result'] = true;
 
     foreach ($methods as $k => $method) {
     if (isset($expected_methods[$method])) {
@@ -68,14 +66,14 @@ Interface of the class mysqli_stmt
         printf("ok\n");
 
     printf("\nClass variables:\n");
-    $variables = array_keys(get_class_vars(get_class($stmt)));
+    $variables = array_map(fn($p) => $p->name, (new ReflectionClass($stmt))->getProperties());
     sort($variables);
-    foreach ($variables as $k => $var)
+    foreach ($variables as $var)
         printf("%s\n", $var);
 
     printf("\nObject variables:\n");
     $variables = array_keys(get_object_vars($stmt));
-    foreach ($variables as $k => $var)
+    foreach ($variables as $var)
         printf("%s\n", $var);
 
 printf("\nMagic, magic properties:\n");
@@ -134,6 +132,7 @@ printf("stmt->unknown = '%s'\n", @$stmt->unknown);
 print "done!";
 ?>
 --EXPECTF--
+Deprecated: Instantiation of mysqli_stmt without providing the $query parameter is deprecated in %s on line %d
 Parent class:
 bool(false)
 

@@ -1,10 +1,9 @@
 --TEST--
 Test mb_strpos() function : basic functionality
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_strpos') or die("skip mb_strpos() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=UTF-8
 --FILE--
 <?php
 /*
@@ -12,8 +11,6 @@ function_exists('mb_strpos') or die("skip mb_strpos() is not available in this b
  */
 
 echo "*** Testing mb_strpos() : basic functionality***\n";
-
-mb_internal_encoding('UTF-8');
 
 $string_ascii = 'abc def';
 //Japanese string in UTF-8

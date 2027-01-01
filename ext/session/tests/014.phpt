@@ -1,15 +1,13 @@
 --TEST--
 a script should not be able to modify session.use_trans_sid
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
+<?php include 'skipif.inc'; ?>
 --INI--
-session.use_trans_sid=0
 session.use_cookies=0
 session.use_strict_mode=0
 session.cache_limiter=
-session.name=PHPSESSID
-session.serialize_handler=php
-session.save_handler=files
 --FILE--
 <?php
 error_reporting(E_ALL);
@@ -33,8 +31,8 @@ session_destroy();
 --EXPECTF--
 <a href="/link">
 
-Warning: ini_set(): Session ini settings cannot be changed when a session is active in %s on line %d
+Warning: ini_set(): Session ini settings cannot be changed when a session is active (started from %s on line %d) in %s on line %d
 <a href="/link">
 
-Warning: ini_set(): Session ini settings cannot be changed when a session is active in %s on line %d
+Warning: ini_set(): Session ini settings cannot be changed when a session is active (started from %s on line %d) in %s on line %d
 <a href="/link">

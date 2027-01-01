@@ -8,8 +8,8 @@ function checkDefaults(ReflectionFunctionAbstract $rf) {
         if ($param->isDefaultValueAvailable()) {
             try {
                 $param->getDefaultValue();
-            } catch (Error $e) {
-                echo "{$rf->getName()}: {$e->getMessage()}\n";
+            } catch (Throwable $e) {
+                echo $rf->getName(), ': ', $e::class, ': ', $e->getMessage(), "\n";
             }
         }
     }
@@ -29,5 +29,8 @@ foreach (get_declared_classes() as $class) {
 
 ?>
 ===DONE===
---EXPECT--
+--EXPECTF--
+Deprecated: Constant SUNFUNCS_RET_STRING is deprecated since 8.4, as date_sunrise() and date_sunset() were deprecated in 8.1 in %s on line %d
+
+Deprecated: Constant SUNFUNCS_RET_STRING is deprecated since 8.4, as date_sunrise() and date_sunset() were deprecated in 8.1 in %s on line %d
 ===DONE===

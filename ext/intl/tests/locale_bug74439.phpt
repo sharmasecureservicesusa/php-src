@@ -1,7 +1,7 @@
 --TEST--
 Bug #74439 Wrong reflection on the Locale methods
---SKIPIF--
-<?php if (!extension_loaded('intl')) die('skip intl extension not available'); ?>
+--EXTENSIONS--
+intl
 --FILE--
 <?php
 
@@ -33,9 +33,9 @@ foreach ($methods as $method) {
 ?>
 --EXPECT--
 getDefault: 0, 0
-acceptFromHttp: 1, 1
+acceptFromHttp: 2, 1
 canonicalize: 1, 1
-composeLocale: 1, 1
+composeLocale: 2, 1
 getAllVariants: 1, 1
 getKeywords: 1, 1
 getPrimaryLanguage: 1, 1

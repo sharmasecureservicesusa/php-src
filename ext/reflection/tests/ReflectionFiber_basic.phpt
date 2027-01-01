@@ -4,7 +4,7 @@ ReflectionFiber basic tests
 <?php
 
 $callable = function (): void {
-    $reflection = new ReflectionFiber(Fiber::this());
+    $reflection = new ReflectionFiber(Fiber::getCurrent());
     echo "\nWithin Fiber:\n";
     var_dump($reflection->getExecutingFile());
     var_dump($reflection->getExecutingLine());
@@ -65,7 +65,7 @@ array(2) {
   [1]=>
   array(2) {
     ["function"]=>
-    string(9) "{closure}"
+    string(%d) "{closure:%s:%d}"
     ["args"]=>
     array(0) {
     }
@@ -96,7 +96,7 @@ array(2) {
   [1]=>
   array(2) {
     ["function"]=>
-    string(9) "{closure}"
+    string(%d) "{closure:%s:%d}"
     ["args"]=>
     array(0) {
     }

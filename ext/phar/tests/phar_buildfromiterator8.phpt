@@ -1,7 +1,7 @@
 --TEST--
 Phar::buildFromIterator() RegexIterator(DirectoryIterator), SplFileInfo as current
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.readonly=0
 --FILE--
@@ -13,8 +13,7 @@ try {
     asort($a);
     var_dump($a);
 } catch (Exception $e) {
-    var_dump(get_class($e));
-    echo $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 ?>
 --CLEAN--

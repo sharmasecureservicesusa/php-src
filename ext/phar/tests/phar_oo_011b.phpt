@@ -1,7 +1,7 @@
 --TEST--
 Phar object: add file
---SKIPIF--
-<?php if (!extension_loaded('phar')) die('skip'); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.readonly=1
 phar.require_hash=0
@@ -23,7 +23,7 @@ try
 }
 catch (BadMethodCallException $e)
 {
-    echo "Exception: " . $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 ?>
@@ -33,4 +33,4 @@ unlink(__DIR__ . '/files/phar_oo_011b.phar.php');
 __halt_compiler();
 ?>
 --EXPECT--
-Exception: Write operations disabled by the php.ini setting phar.readonly
+BadMethodCallException: Write operations disabled by the php.ini setting phar.readonly

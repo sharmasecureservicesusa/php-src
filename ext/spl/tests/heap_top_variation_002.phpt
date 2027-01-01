@@ -7,7 +7,7 @@ TestFest London May 2009
 <?php
 // override heap to force corruption by throwing exception in compare
 class SplMinHeap2 extends SplMinHeap {
-    public function compare($a, $b) {
+    public function compare($a, $b): int {
         throw new Exception('Corrupt heap');
     }
 }
@@ -24,8 +24,8 @@ try {
 try {
     $h->top();
 } catch (Exception $e) {
-    echo $e->getMessage();
+    echo $e::class, ': ', $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECT--
-Heap is corrupted, heap properties are no longer ensured.
+RuntimeException: Heap is corrupted, heap properties are no longer ensured.

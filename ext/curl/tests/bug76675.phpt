@@ -1,18 +1,20 @@
 --TEST--
 Bug #76675 (Segfault with H2 server push write/writeheader handlers)
+--EXTENSIONS--
+curl
 --SKIPIF--
 <?php
-include 'skipif.inc';
-if (getenv("SKIP_ONLINE_TESTS")) {
-    die("skip online test");
-}
+include 'skipif-nocaddy.inc';
+
 $curl_version = curl_version();
-if ($curl_version['version_number'] < 0x073d00) {
-    exit("skip: test may crash with curl < 7.61.0");
+if ($curl_version['version_number'] < 0x080100) {
+    exit("skip: test may crash with curl < 8.1.0");
 }
 ?>
 --FILE--
 <?php
+
+include __DIR__ . "/caddy.inc";
 $transfers = 1;
 $callback = function($parent, $passed) use (&$transfers) {
     curl_setopt($passed, CURLOPT_WRITEFUNCTION, function ($ch, $data) {
@@ -26,7 +28,7 @@ $mh = curl_multi_init();
 curl_multi_setopt($mh, CURLMOPT_PIPELINING, CURLPIPE_MULTIPLEX);
 curl_multi_setopt($mh, CURLMOPT_PUSHFUNCTION, $callback);
 $ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, 'https://http2.golang.org/serverpush');
+curl_setopt($ch, CURLOPT_URL, caddy_url("/serverpush"));
 curl_setopt($ch, CURLOPT_HTTP_VERSION, 3);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
@@ -42,7 +44,6 @@ do {
             if ($handle !== null) {
                 $transfers--;
                 curl_multi_remove_handle($mh, $handle);
-                curl_close($handle);
             }
         }
     } while ($info);

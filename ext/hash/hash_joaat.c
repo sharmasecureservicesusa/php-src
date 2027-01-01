@@ -1,14 +1,12 @@
 /*
   +----------------------------------------------------------------------+
-  | Copyright (c) The PHP Group                                          |
+  | Copyright © The PHP Group and Contributors.                          |
   +----------------------------------------------------------------------+
-  | This source file is subject to version 3.01 of the PHP license,      |
-  | that is bundled with this package in the file LICENSE, and is        |
-  | available through the world-wide-web at the following url:           |
-  | http://www.php.net/license/3_01.txt                                  |
-  | If you did not receive a copy of the PHP license and are unable to   |
-  | obtain it through the world-wide-web, please send a note to          |
-  | license@php.net so we can mail you a copy immediately.               |
+  | This source file is subject to the Modified BSD License that is      |
+  | bundled with this package in the file LICENSE, and is available      |
+  | through the World Wide Web at <https://www.php.net/license/>.        |
+  |                                                                      |
+  | SPDX-License-Identifier: BSD-3-Clause                                |
   +----------------------------------------------------------------------+
   | Author: Martin Jansen <mj@php.net>                                   |
   +----------------------------------------------------------------------+
@@ -33,6 +31,7 @@ const php_hash_ops php_hash_joaat_ops = {
 	4,
 	4,
 	sizeof(PHP_JOAAT_CTX),
+	0,
 	0
 };
 
@@ -79,14 +78,14 @@ PHP_HASH_API void PHP_JOAATFinal(unsigned char digest[4], PHP_JOAAT_CTX * contex
 static uint32_t
 joaat_buf(void *buf, size_t len, uint32_t hval)
 {
-    size_t i;
-    unsigned char *input = (unsigned char *)buf;
+	size_t i;
+	unsigned char *input = (unsigned char *)buf;
 
-    for (i = 0; i < len; i++) {
-        hval += input[i];
-        hval += (hval << 10);
-        hval ^= (hval >> 6);
-    }
+	for (i = 0; i < len; i++) {
+		hval += input[i];
+		hval += (hval << 10);
+		hval ^= (hval >> 6);
+	}
 
-    return hval;
+	return hval;
 }

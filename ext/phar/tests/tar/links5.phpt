@@ -1,7 +1,7 @@
 --TEST--
 Phar: tar with relative link to subdirectory file from subdirectory file
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 --FILE--
@@ -9,7 +9,7 @@ phar.require_hash=0
 try {
     $p = new PharData(__DIR__ . '/files/subdirlink.tar');
 } catch (Exception $e) {
-    echo $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 echo $p['hi/test.txt']->getContent();
 echo $p['hi/link.txt']->getContent();

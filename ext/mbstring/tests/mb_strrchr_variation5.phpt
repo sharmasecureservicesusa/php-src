@@ -1,15 +1,12 @@
 --TEST--
 Test mb_strrchr() function : variation - multiple needles
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_strrchr') or die("skip mb_strrchr() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=UTF-8
 --FILE--
 <?php
 echo "*** Testing mb_strrchr() : variation ***\n";
-
-mb_internal_encoding('UTF-8');
 
 //with repeated needles
 $string_ascii = 'abcdef zbcdyx';

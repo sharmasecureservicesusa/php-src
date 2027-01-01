@@ -1,7 +1,8 @@
 --TEST--
 numfmt_get/set_symbol() icu >= 4.8
+--EXTENSIONS--
+intl
 --SKIPIF--
-<?php if( !extension_loaded( 'intl' ) ) print 'skip intl extension not loaded'; ?>
 <?php if (PHP_INT_SIZE != 8) die('skip 64-bit only'); ?>
 --FILE--
 <?php
@@ -74,9 +75,9 @@ function ut_main()
         // Restore attribute's symbol.
         ut_nfmt_set_symbol( $fmt, $symb, $orig_val );
     }
-    $badvals = array(2147483648, -2147483648, -1, 4294901761);
+    $badvals = array(2147483648, -2147483648, -1, 4294901761, 4294967296, 4294967297);
     foreach($badvals as $badval) {
-        if(ut_nfmt_get_symbol( $fmt, 2147483648 ))  {
+        if(ut_nfmt_get_symbol( $fmt, $badval ))  {
         $res_str .= "Bad value $badval should return false!\n";
         }
     }

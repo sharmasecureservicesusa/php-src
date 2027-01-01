@@ -1,8 +1,9 @@
 --TEST--
 Testing imagecreate(): error on out of bound parameters
+--EXTENSIONS--
+gd
 --SKIPIF--
 <?php
-    if (!extension_loaded("gd")) die("skip GD not present");
     if (!function_exists("imagecreate")) die("skip GD Version not compatible");
 ?>
 --FILE--
@@ -16,6 +17,6 @@ trycatch_dump(
 );
 
 ?>
---EXPECT--
-!! [ValueError] imagecreate(): Argument #1 ($width) must be greater than 0
-!! [ValueError] imagecreate(): Argument #2 ($height) must be greater than 0
+--EXPECTF--
+!! [ValueError] imagecreate(): Argument #1 ($width) must be greater than 0 and less than %d
+!! [ValueError] imagecreate(): Argument #2 ($height) must be greater than 0 and less than %d

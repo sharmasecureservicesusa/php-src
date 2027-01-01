@@ -1,9 +1,7 @@
 --TEST--
 Interface of the class mysqli_driver
---SKIPIF--
-<?php
-require_once('skipif.inc');
-?>
+--EXTENSIONS--
+mysqli
 --FILE--
 <?php
 
@@ -34,7 +32,7 @@ if (empty($expected_methods) && empty($methods)) {
 }
 
 printf("\nClass variables:\n");
-$variables = array_keys(get_class_vars(get_class($driver)));
+$variables = array_map(fn($p) => $p->name, (new ReflectionClass($driver))->getProperties());
 sort($variables);
 foreach ($variables as $var) {
     printf("%s\n", $var);
@@ -71,8 +69,6 @@ printf("driver->report_mode = '%s'\n", $driver->report_mode);
 $driver->report_mode = MYSQLI_REPORT_STRICT;
 assert($driver->report_mode === MYSQLI_REPORT_STRICT);
 
-printf("driver->reconnect = '%s'\n", $driver->reconnect);
-
 printf("\nAccess to undefined properties:\n");
 printf("driver->unknown = '%s'\n", @$driver->unknown);
 
@@ -89,12 +85,9 @@ Class variables:
 client_info
 client_version
 driver_version
-reconnect
 report_mode
 
 Object variables:
-reconnect
-report_mode
 
 Magic, magic properties:
 driver->client_info = '%s'
@@ -103,7 +96,6 @@ driver->client_version = '%d'
 Deprecated: The driver_version property is deprecated in %s on line %d
 driver->driver_version = '%d'
 driver->report_mode = '%d'
-driver->reconnect = ''
 
 Access to undefined properties:
 driver->unknown = ''

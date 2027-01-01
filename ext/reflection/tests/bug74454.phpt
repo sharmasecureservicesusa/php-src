@@ -6,7 +6,7 @@ spl_autoload_register('load_file');
 try {
     $x = new ReflectionMethod('A', 'b');
 } catch (\Throwable $e) {
-    echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 function load_file() {
@@ -14,4 +14,4 @@ function load_file() {
 }
 ?>
 --EXPECT--
-ParseError: syntax error, unexpected token "if", expecting "function" or "const"
+ParseError: syntax error, unexpected token "if", expecting "function"

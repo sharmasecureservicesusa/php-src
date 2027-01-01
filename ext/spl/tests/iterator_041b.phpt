@@ -24,34 +24,34 @@ class MyArrayIterator extends ArrayIterator
         self::fail(1, __FUNCTION__);
     }
 
-    function rewind()
+    function rewind(): void
     {
         self::fail(2, __FUNCTION__);
-        return parent::rewind();
+        parent::rewind();
     }
 
-    function valid()
+    function valid(): bool
     {
         self::fail(3, __FUNCTION__);
         return parent::valid();
     }
 
-    function current()
+    function current(): mixed
     {
         self::fail(4, __FUNCTION__);
         return parent::current();
     }
 
-    function key()
+    function key(): string|int|null
     {
         self::fail(5, __FUNCTION__);
         return parent::key();
     }
 
-    function next()
+    function next(): void
     {
         self::fail(6, __FUNCTION__);
-        return parent::next();
+        parent::next();
     }
 
     function __destruct()
@@ -72,7 +72,7 @@ class MyArrayIterator extends ArrayIterator
             }
             catch (Exception $e)
             {
-                echo $e->getMessage() . "\n";
+                echo $e::class, ': ', $e->getMessage(), "\n";
             }
             if (isset($skip[self::$fail]))
             {
@@ -96,14 +96,14 @@ MyArrayIterator::test('iterator_count', array(3 => 6));
 ?>
 --EXPECT--
 ===iterator_to_array===
-State 0: __construct()
-State 1: __construct()
-State 2: rewind()
-State 3: valid()
-State 4: current()
-State 5: key()
-State 6: next()
-State 7: __destruct()
+Exception: State 0: __construct()
+Exception: State 1: __construct()
+Exception: State 2: rewind()
+Exception: State 3: valid()
+Exception: State 4: current()
+Exception: State 5: key()
+Exception: State 6: next()
+Exception: State 7: __destruct()
 array(2) {
   [0]=>
   int(1)
@@ -111,10 +111,10 @@ array(2) {
   int(2)
 }
 ===iterator_count===
-State 0: __construct()
-State 1: __construct()
-State 2: rewind()
-State 3: valid()
-State 6: next()
-State 7: __destruct()
+Exception: State 0: __construct()
+Exception: State 1: __construct()
+Exception: State 2: rewind()
+Exception: State 3: valid()
+Exception: State 6: next()
+Exception: State 7: __destruct()
 int(2)

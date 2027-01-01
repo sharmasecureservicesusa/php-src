@@ -1,7 +1,9 @@
 --TEST--
 Test session_decode() function : variation
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
+<?php include 'skipif.inc'; ?>
 --INI--
 session.serialize_handler=blah
 --FILE--

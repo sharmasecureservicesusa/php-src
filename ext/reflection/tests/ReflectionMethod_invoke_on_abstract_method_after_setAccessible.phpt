@@ -1,5 +1,5 @@
 --TEST--
-ReflectionMethod::invoke() on an abstract method should fail even after calling setAccessible(true)
+ReflectionMethod::invoke() on an abstract method should fail
 --FILE--
 <?php
 
@@ -8,13 +8,12 @@ abstract class Test {
 }
 
 $rm = new ReflectionMethod('Test', 'foo');
-$rm->setAccessible(true);
 try {
     var_dump($rm->invoke(null));
-} catch (ReflectionException $e) {
-    echo $e->getMessage(), "\n";
+} catch (Throwable $e) {
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 ?>
 --EXPECT--
-Trying to invoke abstract method Test::foo()
+ReflectionException: Trying to invoke abstract method Test::foo()

@@ -1,10 +1,9 @@
 --TEST--
 Test mb_encode_mimeheader() function : basic functionality, indent
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_encode_mimeheader') or die("skip mb_encode_mimeheader() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=utf-8
 --FILE--
 <?php
 /* (string $str [, string $charset [, string $transfer_encoding [, string $linefeed [, int $indent]]]])
@@ -17,8 +16,6 @@ function_exists('mb_encode_mimeheader') or die("skip mb_encode_mimeheader() is n
  */
 
 echo "*** Testing mb_encode_mimeheader() : indent ***\n";
-
-mb_internal_encoding('utf-8');
 
 // Initialise function arguments not being substituted
 $str = base64_decode('zpHPhc+Ez4wgzrXOr869zrHOuSDOtc67zrvOt869zrnOus+MIM66zrXOr868zrXOvc6/LiAwMTIzNDU2Nzg5Lg==');

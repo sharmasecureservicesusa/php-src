@@ -1,5 +1,7 @@
 --TEST--
 PDO_Firebird: Bug #76488 PDO Firebird does not support boolean datatype in input parameters
+--EXTENSIONS--
+pdo_firebird
 --SKIPIF--
 <?php require('skipif.inc'); ?>
 --FILE--
@@ -19,6 +21,7 @@ select trim(s) as s from t where b is not distinct from :p
 SQL;
 
 try {
+  $dbh = getDbConnection();
   $query = $dbh->prepare($sql);
 
   // PDO::PARAM_BOOL

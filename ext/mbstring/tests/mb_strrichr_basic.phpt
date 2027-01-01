@@ -1,15 +1,12 @@
 --TEST--
 Test mb_strrichr() function : basic functionality
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_strrichr') or die("skip mb_strrichr() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=UTF-8
 --FILE--
 <?php
 echo "*** Testing mb_strrichr() : basic functionality ***\n";
-
-mb_internal_encoding('UTF-8');
 
 $string_ascii = 'abcdef';
 $needle_ascii_upper = "BCD";

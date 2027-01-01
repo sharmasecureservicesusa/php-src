@@ -12,10 +12,10 @@ function test(SplFixedArray &$arr) {
 
 try {
     test($a[]);
-} catch (Exception $e) {
-    echo $e->getMessage(), "\n";
+} catch (\Error $e) {
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 ?>
 --EXPECT--
-Index invalid or out of range
+Error: [] operator not supported for SplFixedArray

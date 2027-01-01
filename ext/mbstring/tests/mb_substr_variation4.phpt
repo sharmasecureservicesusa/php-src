@@ -1,10 +1,9 @@
 --TEST--
 Test mb_substr() function : usage variations - pass different integers to $start arg
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_substr') or die("skip mb_substr() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=UTF-8
 --FILE--
 <?php
 /*
@@ -12,8 +11,6 @@ function_exists('mb_substr') or die("skip mb_substr() is not available in this b
  */
 
 echo "*** Testing mb_substr() : usage variations ***\n";
-
-mb_internal_encoding('UTF-8');
 
 $string_ascii = '+Is an English string'; //21 chars
 

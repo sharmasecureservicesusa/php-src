@@ -1,10 +1,10 @@
 --TEST--
 Check libcurl config on windows
+--EXTENSIONS--
+curl
 --SKIPIF--
 <?php
-if (!extension_loaded("curl")) {
-    die('skip - curl extension not available in this build');
-}
+
 if(substr(PHP_OS, 0, 3) != 'WIN' )
   die("skip for windows only");
 ?>
@@ -34,7 +34,7 @@ IPv6 => Yes
 krb4 => No
 Largefile => Yes
 libz => Yes
-NTLM => Yes
+NTLM => %r(Yes|No)%r
 NTLMWB => No
 SPNEGO => Yes
 SSL => Yes
@@ -47,8 +47,14 @@ UNIX_SOCKETS => %r(Yes|No)%r
 PSL => No
 HTTPS_PROXY => Yes
 MULTI_SSL => %s
-BROTLI => %s
-Protocols => dict, file, ftp, ftps, gopher, %r(gophers, )?%rhttp, https, imap, imaps, ldap, ldaps, %r(mqtt, )?%rpop3, pop3s, rtsp, scp, sftp, smb, smbs, smtp, smtps, telnet, tftp
+BROTLI => Yes
+ALTSVC => Yes
+HTTP3 => No
+UNICODE => No
+ZSTD => Yes
+HSTS => Yes
+GSASL => No
+Protocols => dict, file, ftp, ftps, gopher, %r(gophers, )?%rhttp, https, imap, imaps, ldap, ldaps, %r(mqtt, )?%rpop3, pop3s, rtsp, scp, sftp, %r(smb, smbs, )?%rsmtp, smtps, telnet, tftp%r(, ws)?(, wss)?%r
 Host => %s-pc-win32
 SSL Version => OpenSSL/%s
 ZLib Version => %s

@@ -1,7 +1,7 @@
 --TEST--
 Phar: bug #13786: "PHP crashes on phar recreate after unlink"
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 phar.readonly=0
@@ -21,10 +21,10 @@ for ($i = 0; $i < 2; $i++) {
 
 echo("\nWritten files: $i\n");
 } catch (Exception $e) {
-echo $e->getMessage() . "\n";
+echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 ?>
 --EXPECTF--
 string(26) "file 0 in DataArchive.phar"
-unable to seek to start of file "0" while creating new phar "%sDataArchive.phar"
+PharException: unable to seek to start of file "0" while creating new phar "%sDataArchive.phar"

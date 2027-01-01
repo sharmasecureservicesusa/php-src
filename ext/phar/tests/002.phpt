@@ -1,21 +1,21 @@
 --TEST--
 Phar::mapPhar truncated manifest/improper params
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --FILE--
 <?php
 try {
     Phar::mapPhar(5, 'hio', 'hi');
 } catch (TypeError $e) {
-    echo $e->getMessage(), "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 try {
     Phar::mapPhar();
 } catch (Exception $e) {
-    echo $e->getMessage(), "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 __HALT_COMPILER(); ?>
 --EXPECTF--
-Phar::mapPhar() expects at most 2 arguments, 3 given
-internal corruption of phar "%s002.php" (truncated manifest at manifest length)
+ArgumentCountError: Phar::mapPhar() expects at most 2 arguments, 3 given
+PharException: internal corruption of phar "%s002.php" (truncated manifest at manifest length)

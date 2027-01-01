@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Niels Dossche <7771979+nielsdos@users.noreply.github.com>
+Date: Wed, 29 Nov 2023 21:29:31 +0100
+Subject: [PATCH 5/7] Shrink size of static binary search tree
+
+This also makes it more efficient on the data cache.
+---
+ source/lexbor/html/tokenizer.h              | 18 ++++++++++++++----
+ utils/lexbor/html/tokenizer_entities_bst.py |  2 +-
+ utils/lexbor/lexbor/LXB.py                  |  2 +-
+ 3 files changed, 16 insertions(+), 6 deletions(-)
+
+diff --git a/source/lexbor/html/tokenizer.h b/source/lexbor/html/tokenizer.h
+index 20fa5a8..faf0f1a 100644
+--- a/source/lexbor/html/tokenizer.h
++++ b/source/lexbor/html/tokenizer.h
+@@ -39,15 +39,25 @@ typedef lxb_html_token_t *
+                               lxb_html_token_t *token, void *ctx);
+ 
+ 
++#ifdef __has_attribute
++# if __has_attribute(nonstring) && defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 15
++#  define LXB_NONSTRING __attribute__((nonstring))
++# else
++#  define LXB_NONSTRING
++# endif
++#else
++# define LXB_NONSTRING
++#endif
++
+ typedef struct {
+     lxb_char_t key;
+ 
+-    lxb_char_t value[6];
++    lxb_char_t value[6] LXB_NONSTRING;
+     uint8_t    value_len;
+ 
+-    uint32_t   left;
+-    uint32_t   right;
+-    uint32_t   next;
++    uint16_t   left;
++    uint16_t   right;
++    uint16_t   next;
+ }
+ lxb_html_entity_t;
+ 
+diff --git a/utils/lexbor/html/tokenizer_entities_bst.py b/utils/lexbor/html/tokenizer_entities_bst.py
+index a2d3d97..35b2bf7 100755
+--- a/utils/lexbor/html/tokenizer_entities_bst.py
++++ b/utils/lexbor/html/tokenizer_entities_bst.py
+@@ -146,7 +146,7 @@ def toHex(s):
+     lst = []
+ 
+     for ch in bytes(s, 'utf-8'):
+-        hv = hex(ch).replace('0x', '\\\\x')
++        hv = hex(ch).replace('0x', '\\x')
+         lst.append(hv)
+ 
+     return ''.join(lst)
+diff --git a/utils/lexbor/lexbor/LXB.py b/utils/lexbor/lexbor/LXB.py
+index 8621a6b..d665a3c 100755
+--- a/utils/lexbor/lexbor/LXB.py
++++ b/utils/lexbor/lexbor/LXB.py
+@@ -27,7 +27,7 @@ class Temp:
+ 
+         for line in fh:
+             for name in self.patterns:
+-                line = re.sub(name, '\n'.join(self.patterns[name]), line)
++                line = line.replace(name, '\n'.join(self.patterns[name]))
+             self.buffer.append(line)
+         fh.close()
+ 

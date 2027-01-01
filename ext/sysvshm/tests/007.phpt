@@ -1,8 +1,10 @@
 --TEST--
 shm_remove() tests
+--EXTENSIONS--
+sysvshm
 --SKIPIF--
 <?php
-if (!extension_loaded("sysvshm")){ print 'skip'; }
+
 if (!function_exists('ftok')){ print 'skip'; }
 ?>
 --FILE--
@@ -17,12 +19,12 @@ shm_detach($s);
 try {
     shm_remove($s);
 } catch (Error $exception) {
-    echo $exception->getMessage() . "\n";
+    echo $exception::class, ': ', $exception->getMessage(), "\n";
 }
 
 echo "Done\n";
 ?>
 --EXPECT--
 bool(true)
-Shared memory block has already been destroyed
+Error: Shared memory block has already been destroyed
 Done

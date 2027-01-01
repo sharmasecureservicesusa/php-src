@@ -1,5 +1,5 @@
 --TEST--
-Attempt to instantiate an FTPConnection directly
+Attempt to instantiate an FTP\Connection directly
 --EXTENSIONS--
 ftp
 pcntl
@@ -7,9 +7,10 @@ pcntl
 <?php
 
 try {
-    new FTPConnection();
+    new FTP\Connection();
 } catch (Error $ex) {
-    echo "Exception: ", $ex->getMessage(), "\n";
+    echo $ex::class, ': ', $ex->getMessage(), "\n";
 }
+?>
 --EXPECT--
-Exception: Cannot directly construct FTPConnection, use ftp_connect() or ftp_ssl_connect() instead
+Error: Cannot directly construct FTP\Connection, use ftp_connect() or ftp_ssl_connect() instead

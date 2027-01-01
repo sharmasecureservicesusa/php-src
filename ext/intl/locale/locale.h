@@ -1,12 +1,12 @@
 /*
    +----------------------------------------------------------------------+
-   | This source file is subject to version 3.01 of the PHP license,      |
-   | that is bundled with this package in the file LICENSE, and is        |
-   | available through the world-wide-web at the following url:           |
-   | http://www.php.net/license/3_01.txt                                  |
-   | If you did not receive a copy of the PHP license and are unable to   |
-   | obtain it through the world-wide-web, please send a note to          |
-   | license@php.net so we can mail you a copy immediately.               |
+   | Copyright © The PHP Group and Contributors.                          |
+   +----------------------------------------------------------------------+
+   | This source file is subject to the Modified BSD License that is      |
+   | bundled with this package in the file LICENSE, and is available      |
+   | through the World Wide Web at <https://www.php.net/license/>.        |
+   |                                                                      |
+   | SPDX-License-Identifier: BSD-3-Clause                                |
    +----------------------------------------------------------------------+
    | Authors: Kirti Velankar <kirtig@yahoo-inc.com>                       |
    +----------------------------------------------------------------------+
@@ -17,8 +17,6 @@
 
 #include <php.h>
 
-void locale_register_constants( INIT_FUNC_ARGS );
-
 #define OPTION_DEFAULT NULL
 #define LOC_LANG_TAG "language"
 #define LOC_SCRIPT_TAG "script"
@@ -28,6 +26,9 @@ void locale_register_constants( INIT_FUNC_ARGS );
 #define LOC_GRANDFATHERED_LANG_TAG "grandfathered"
 #define LOC_PRIVATE_TAG "private"
 #define LOC_CANONICALIZE_TAG "canonicalize"
+
+/* locale_compose() flag: keep the array entries that are not subtags as keywords */
+#define LOC_COMPOSE_ADD_KEYWORDS 1
 
 #define LOCALE_INI_NAME "intl.default_locale"
 

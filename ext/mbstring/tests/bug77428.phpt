@@ -1,8 +1,9 @@
 --TEST--
 Bug #77428: mb_ereg_replace() doesn't replace a substitution variable 
+--EXTENSIONS--
+mbstring
 --SKIPIF--
 <?php
-if (!extension_loaded('mbstring')) die('skip mbstring extension not available');
 if (!function_exists('mb_ereg_replace')) die('skip mb_ereg_replace() not available');
 ?>
 --FILE--
@@ -14,6 +15,9 @@ var_dump(mb_ereg_replace('(%)', '\\\1', 'a%c'));
 var_dump(mb_ereg_replace('(%)', '\\\\1', 'a%c'));
 
 ?>
---EXPECT--
-string(4) "a\%c"
-string(4) "a\%c"
+--EXPECTF--
+Deprecated: Function mb_ereg_replace() is deprecated since 8.6, because the underlying library is no longer maintained in %s on line %d
+string(4) "a\%%c"
+
+Deprecated: Function mb_ereg_replace() is deprecated since 8.6, because the underlying library is no longer maintained in %s on line %d
+string(4) "a\%%c"

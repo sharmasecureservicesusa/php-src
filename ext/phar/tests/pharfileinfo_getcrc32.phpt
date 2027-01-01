@@ -1,7 +1,7 @@
 --TEST--
 Phar: PharFileInfo::getCRC32
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 phar.readonly=0
@@ -23,25 +23,25 @@ $b = new PharFileInfo($pname . '/a/subdir');
 try {
 var_dump($b->getCRC32());
 } catch (Exception $e) {
-echo $e->getMessage() . "\n";
+echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 $b = new PharFileInfo($pname . '/a/subdir/here');
 try {
 var_dump($b->getCRC32());
 } catch (Exception $e) {
-echo $e->getMessage() . "\n";
+echo $e::class, ': ', $e->getMessage(), "\n";
 }
 $a = file_get_contents($pname . '/a/subdir/here');
 try {
 var_dump($b->getCRC32());
 } catch (Exception $e) {
-echo $e->getMessage() . "\n";
+echo $e::class, ': ', $e->getMessage(), "\n";
 }
 ?>
 --CLEAN--
 <?php unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.phar'); ?>
 --EXPECTF--
-Phar entry is a directory, does not have a CRC
-Phar entry was not CRC checked
+BadMethodCallException: Phar entry is a directory, does not have a CRC
+BadMethodCallException: Phar entry was not CRC checked
 int(%s)

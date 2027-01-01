@@ -10,10 +10,6 @@ Test array_intersect_assoc() function : usage variations - assoc array with diff
 
 echo "*** Testing array_intersect_assoc() : assoc array with diff keys to \$arr1 argument ***\n";
 
-// get an unset variable
-$unset_var = 10;
-unset ($unset_var);
-
 // get a heredoc string
 $heredoc = <<<EOT
 Hello world
@@ -37,16 +33,13 @@ $arrays = array (
              "\v\fworld" => 2.2, "pen\n" => 33),
        array("hello", $heredoc => "string"), // heredoc
 
-       // array with object, unset variable and resource variable
-/*10*/ array(@$unset_var => "hello"),
-
        // array with mixed keys
 /*11*/ array('hello' => 1, "fruit" => 2.2,
-              133 => "int", 444.432 => "float",
-             @$unset_var => "unset", $heredoc => "heredoc")
+              133 => "int",
+              $heredoc => "heredoc")
 );
 
-// array to be passsed to $arr2 argument
+// array to be passed to $arr2 argument
 $arr2 = array(0 => 0, 2 => "float", 4 => "f3", 33333333 => "f4",
               "\tHello" => 111, 2.2, 'color', "Hello world" => "string",
               "pen\n" => 33,  133 => "int");
@@ -123,11 +116,6 @@ array(1) {
   string(6) "string"
 }
 -- Iteration 8 --
-array(0) {
-}
-array(0) {
-}
--- Iteration 9 --
 array(1) {
   [133]=>
   string(3) "int"

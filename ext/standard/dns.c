@@ -1,14 +1,12 @@
 /*
    +----------------------------------------------------------------------+
-   | Copyright (c) The PHP Group                                          |
+   | Copyright © The PHP Group and Contributors.                          |
    +----------------------------------------------------------------------+
-   | This source file is subject to version 3.01 of the PHP license,      |
-   | that is bundled with this package in the file LICENSE, and is        |
-   | available through the world-wide-web at the following url:           |
-   | http://www.php.net/license/3_01.txt                                  |
-   | If you did not receive a copy of the PHP license and are unable to   |
-   | obtain it through the world-wide-web, please send a note to          |
-   | license@php.net so we can mail you a copy immediately.               |
+   | This source file is subject to the Modified BSD License that is      |
+   | bundled with this package in the file LICENSE, and is available      |
+   | through the World Wide Web at <https://www.php.net/license/>.        |
+   |                                                                      |
+   | SPDX-License-Identifier: BSD-3-Clause                                |
    +----------------------------------------------------------------------+
    | Authors: The typical suspects                                        |
    |          Pollita <pollita@php.net>                                   |
@@ -20,18 +18,17 @@
 #include "php.h"
 #include "php_network.h"
 
-#if HAVE_SYS_SOCKET_H
+#ifdef HAVE_SYS_SOCKET_H
 #include <sys/socket.h>
 #endif
 
 #ifdef PHP_WIN32
-# include "win32/inet.h"
 # include <winsock2.h>
 # include <windows.h>
 # include <Ws2tcpip.h>
 #else
 #include <netinet/in.h>
-#if HAVE_ARPA_INET_H
+#ifdef HAVE_ARPA_INET_H
 #include <arpa/inet.h>
 #endif
 #include <netdb.h>
@@ -39,14 +36,18 @@
 #undef STATUS
 #undef T_UNSPEC
 #endif
-#if HAVE_ARPA_NAMESER_H
-#ifdef DARWIN
+#ifdef HAVE_ARPA_NAMESER_H
+#ifdef __APPLE__
 # define BIND_8_COMPAT 1
 #endif
 #include <arpa/nameser.h>
 #endif
-#if HAVE_RESOLV_H
+#ifdef HAVE_RESOLV_H
 #include <resolv.h>
+#if defined(__HAIKU__)
+extern void __res_ndestroy(res_state statp);
+#define res_ndestroy __res_ndestroy
+#endif
 #endif
 #ifdef HAVE_DNS_H
 #include <dns.h>
@@ -153,14 +154,14 @@ PHP_FUNCTION(gethostbyaddr)
 	hostname = php_gethostbyaddr(addr);
 
 	if (hostname == NULL) {
-#if HAVE_IPV6 && HAVE_INET_PTON
+#ifdef HAVE_IPV6
 		php_error_docref(NULL, E_WARNING, "Address is not a valid IPv4 or IPv6 address");
 #else
 		php_error_docref(NULL, E_WARNING, "Address is not in a.b.c.d form");
 #endif
 		RETVAL_FALSE;
 	} else {
-		RETVAL_STR(hostname);
+		RETVAL_NEW_STR(hostname);
 	}
 }
 /* }}} */
@@ -168,21 +169,33 @@ PHP_FUNCTION(gethostbyaddr)
 /* {{{ php_gethostbyaddr */
 static zend_string *php_gethostbyaddr(char *ip)
 {
-#if HAVE_IPV6 && HAVE_INET_PTON
-	struct in6_addr addr6;
-#endif
+#ifdef HAVE_IPV6
+	struct sockaddr_in sa4;
+	struct sockaddr_in6 sa6;
+	char out[NI_MAXHOST];
+	memset(&sa4, 0, sizeof(struct sockaddr_in));
+	memset(&sa6, 0, sizeof(struct sockaddr_in6));
+
+	if (inet_pton(AF_INET6, ip, &sa6.sin6_addr)) {
+		sa6.sin6_family = AF_INET6;
+
+		if (getnameinfo((struct sockaddr *)&sa6, sizeof(sa6), out, sizeof(out), NULL, 0, NI_NAMEREQD) != 0) {
+			return zend_string_init(ip, strlen(ip), 0);
+		}
+		return zend_string_init(out, strlen(out), 0);
+	} else if (inet_pton(AF_INET, ip, &sa4.sin_addr)) {
+		sa4.sin_family = AF_INET;
+
+		if (getnameinfo((struct sockaddr *)&sa4, sizeof(sa4), out, sizeof(out), NULL, 0, NI_NAMEREQD) != 0) {
+			return zend_string_init(ip, strlen(ip), 0);
+		}
+		return zend_string_init(out, strlen(out), 0);
+	}
+	return NULL; /* not a valid IP */
+#else
 	struct in_addr addr;
 	struct hostent *hp;
 
-#if HAVE_IPV6 && HAVE_INET_PTON
-	if (inet_pton(AF_INET6, ip, &addr6)) {
-		hp = gethostbyaddr((char *) &addr6, sizeof(addr6), AF_INET6);
-	} else if (inet_pton(AF_INET, ip, &addr)) {
-		hp = gethostbyaddr((char *) &addr, sizeof(addr), AF_INET);
-	} else {
-		return NULL;
-	}
-#else
 	addr.s_addr = inet_addr(ip);
 
 	if (addr.s_addr == -1) {
@@ -190,13 +203,13 @@ static zend_string *php_gethostbyaddr(char *ip)
 	}
 
 	hp = gethostbyaddr((char *) &addr, sizeof(addr), AF_INET);
-#endif
 
 	if (!hp || hp->h_name == NULL || hp->h_name[0] == '\0') {
 		return zend_string_init(ip, strlen(ip), 0);
 	}
 
 	return zend_string_init(hp->h_name, strlen(hp->h_name), 0);
+#endif
 }
 /* }}} */
 
@@ -205,6 +218,7 @@ PHP_FUNCTION(gethostbyname)
 {
 	char *hostname;
 	size_t hostname_len;
+	zend_string *ipaddr;
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
 		Z_PARAM_PATH(hostname, hostname_len)
@@ -216,7 +230,12 @@ PHP_FUNCTION(gethostbyname)
 		RETURN_STRINGL(hostname, hostname_len);
 	}
 
-	RETURN_STR(php_gethostbyname(hostname));
+	if (!(ipaddr = php_gethostbyname(hostname))) {
+		php_error_docref(NULL, E_WARNING, "Host name to ip failed %s", hostname);
+		RETURN_STRINGL(hostname, hostname_len);
+	} else {
+		RETURN_NEW_STR(ipaddr);
+	}
 }
 /* }}} */
 
@@ -228,6 +247,7 @@ PHP_FUNCTION(gethostbynamel)
 	struct hostent *hp;
 	struct in_addr in;
 	int i;
+	char addr4[INET_ADDRSTRLEN];
 
 	ZEND_PARSE_PARAMETERS_START(1, 1)
 		Z_PARAM_PATH(hostname, hostname_len)
@@ -248,6 +268,7 @@ PHP_FUNCTION(gethostbynamel)
 
 	for (i = 0;; i++) {
 		/* On macos h_addr_list entries may be misaligned. */
+		const char *ipaddr;
 		struct in_addr *h_addr_entry; /* Don't call this h_addr, it's a macro! */
 		memcpy(&h_addr_entry, &hp->h_addr_list[i], sizeof(struct in_addr *));
 		if (!h_addr_entry) {
@@ -255,7 +276,13 @@ PHP_FUNCTION(gethostbynamel)
 		}
 
 		in = *h_addr_entry;
-		add_next_index_string(return_value, inet_ntoa(in));
+		if (!(ipaddr = inet_ntop(AF_INET, &in, addr4, INET_ADDRSTRLEN))) {
+			/* unlikely regarding (too) long hostname and protocols but checking still */
+			php_error_docref(NULL, E_WARNING, "Host name to ip failed %s", hostname);
+			continue;
+		} else {
+			add_next_index_string(return_value, ipaddr);
+		}
 	}
 }
 /* }}} */
@@ -266,7 +293,8 @@ static zend_string *php_gethostbyname(char *name)
 	struct hostent *hp;
 	struct in_addr *h_addr_0; /* Don't call this h_addr, it's a macro! */
 	struct in_addr in;
-	char *address;
+	char addr4[INET_ADDRSTRLEN];
+	const char *address;
 
 	hp = php_network_gethostbyname(name);
 	if (!hp) {
@@ -281,33 +309,16 @@ static zend_string *php_gethostbyname(char *name)
 
 	memcpy(&in.s_addr, h_addr_0, sizeof(in.s_addr));
 
-	address = inet_ntoa(in);
+	if (!(address = inet_ntop(AF_INET, &in, addr4, INET_ADDRSTRLEN))) {
+		return NULL;
+	}
+
 	return zend_string_init(address, strlen(address), 0);
 }
 /* }}} */
 
-#if HAVE_FULL_DNS_FUNCS || defined(PHP_WIN32)
-# define PHP_DNS_NUM_TYPES	13	/* Number of DNS Types Supported by PHP currently */
-
-# define PHP_DNS_A      0x00000001
-# define PHP_DNS_NS     0x00000002
-# define PHP_DNS_CNAME  0x00000010
-# define PHP_DNS_SOA    0x00000020
-# define PHP_DNS_PTR    0x00000800
-# define PHP_DNS_HINFO  0x00001000
-# define PHP_DNS_CAA    0x00002000
-# define PHP_DNS_MX     0x00004000
-# define PHP_DNS_TXT    0x00008000
-# define PHP_DNS_A6     0x01000000
-# define PHP_DNS_SRV    0x02000000
-# define PHP_DNS_NAPTR  0x04000000
-# define PHP_DNS_AAAA   0x08000000
-# define PHP_DNS_ANY    0x10000000
-# define PHP_DNS_ALL    (PHP_DNS_A|PHP_DNS_NS|PHP_DNS_CNAME|PHP_DNS_SOA|PHP_DNS_PTR|PHP_DNS_HINFO|PHP_DNS_CAA|PHP_DNS_MX|PHP_DNS_TXT|PHP_DNS_A6|PHP_DNS_SRV|PHP_DNS_NAPTR|PHP_DNS_AAAA)
-#endif /* HAVE_FULL_DNS_FUNCS || defined(PHP_WIN32) */
-
 /* Note: These functions are defined in ext/standard/dns_win32.c for Windows! */
-#if !defined(PHP_WIN32) && HAVE_DNS_SEARCH_FUNC
+#if !defined(PHP_WIN32) && defined(HAVE_DNS_SEARCH_FUNC)
 
 #ifndef HFIXEDSZ
 #define HFIXEDSZ        12      /* fixed data in header <arpa/nameser.h> */
@@ -326,7 +337,7 @@ static zend_string *php_gethostbyname(char *name)
 
 typedef union {
 	HEADER qb1;
-	u_char qb2[65536];
+	uint8_t qb2[65536];
 } querybuf;
 
 /* just a hack to free resources allocated by glibc in __res_nsend()
@@ -354,7 +365,7 @@ static void _php_dns_free_res(struct __res_state *res) { /* {{{ */
 PHP_FUNCTION(dns_check_record)
 {
 	HEADER *hp;
-	querybuf answer;
+	querybuf answer = {0};
 	char *hostname;
 	size_t hostname_len;
 	zend_string *rectype = NULL;
@@ -369,13 +380,13 @@ PHP_FUNCTION(dns_check_record)
 #endif
 
 	ZEND_PARSE_PARAMETERS_START(1, 2)
-		Z_PARAM_STRING(hostname, hostname_len)
+		Z_PARAM_PATH(hostname, hostname_len)
 		Z_PARAM_OPTIONAL
 		Z_PARAM_STR(rectype)
 	ZEND_PARSE_PARAMETERS_END();
 
 	if (hostname_len == 0) {
-		zend_argument_value_error(1, "cannot be empty");
+		zend_argument_must_not_be_empty_error(1);
 		RETURN_THROWS();
 	}
 
@@ -405,8 +416,8 @@ PHP_FUNCTION(dns_check_record)
 		RETURN_FALSE;
 	}
 #elif defined(HAVE_RES_NSEARCH)
-    memset(&state, 0, sizeof(state));
-    if (res_ninit(handle)) {
+	memset(&state, 0, sizeof(state));
+	if (res_ninit(handle)) {
 			RETURN_FALSE;
 	}
 #else
@@ -424,23 +435,23 @@ PHP_FUNCTION(dns_check_record)
 }
 /* }}} */
 
-#if HAVE_FULL_DNS_FUNCS
+#ifdef HAVE_FULL_DNS_FUNCS
 
 #define CHECKCP(n) do { \
 	if (cp + n > end) { \
-		return NULL; \
+		goto fail; \
 	} \
 } while (0)
 
 /* {{{ php_parserr */
-static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_to_fetch, int store, int raw, zval *subarray)
+static uint8_t *php_parserr(uint8_t *cp, uint8_t *end, querybuf *answer, int type_to_fetch, int store, bool raw, zval *subarray)
 {
 	u_short type, class, dlen;
 	u_long ttl;
 	long n, i;
 	u_short s;
-	u_char *tp, *p;
-	char name[MAXHOSTNAMELEN];
+	uint8_t *tp, *p;
+	char name[MAXHOSTNAMELEN] = {0};
 	int have_v6_break = 0, in_v6_break = 0;
 
 	ZVAL_UNDEF(subarray);
@@ -457,11 +468,11 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 	GETLONG(ttl, cp);
 	GETSHORT(dlen, cp);
 	CHECKCP(dlen);
-    if (dlen == 0) {
-        /* No data in the response - nothing to do */
-        return NULL;
-    }
-    if (type_to_fetch != DNS_T_ANY && type != type_to_fetch) {
+	if (dlen == 0) {
+		/* No data in the response - nothing to do */
+		return NULL;
+	}
+	if (type_to_fetch != DNS_T_ANY && type != type_to_fetch) {
 		cp += dlen;
 		return cp;
 	}
@@ -487,7 +498,9 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 
 	switch (type) {
 		case DNS_T_A:
-			CHECKCP(4);
+			if (dlen < 4) {
+				goto fail;
+			}
 			add_assoc_string(subarray, "type", "A");
 			snprintf(name, sizeof(name), "%d.%d.%d.%d", cp[0], cp[1], cp[2], cp[3]);
 			add_assoc_string(subarray, "ip", name);
@@ -515,7 +528,7 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			}
 			n = dn_expand(answer->qb2, end, cp, name, (sizeof name) - 2);
 			if (n < 0) {
-				return NULL;
+				goto fail;
 			}
 			cp += n;
 			add_assoc_string(subarray, "target", name);
@@ -552,7 +565,7 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			add_assoc_stringl(subarray, "tag", (char*)cp, n);
 			cp += n;
 			if ( (size_t) dlen < ((size_t)n) + 2 ) {
-				return NULL;
+				goto fail;
 			}
 			n = dlen - n - 2;
 			CHECKCP(n);
@@ -595,13 +608,13 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			add_assoc_string(subarray, "type", "SOA");
 			n = dn_expand(answer->qb2, end, cp, name, (sizeof name) -2);
 			if (n < 0) {
-				return NULL;
+				goto fail;
 			}
 			cp += n;
 			add_assoc_string(subarray, "mname", name);
 			n = dn_expand(answer->qb2, end, cp, name, (sizeof name) -2);
 			if (n < 0) {
-				return NULL;
+				goto fail;
 			}
 			cp += n;
 			add_assoc_string(subarray, "rname", name);
@@ -618,17 +631,17 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			add_assoc_long(subarray, "minimum-ttl", n);
 			break;
 		case DNS_T_AAAA:
-			tp = (u_char*)name;
+			tp = (uint8_t*)name;
 			CHECKCP(8*2);
 			for(i=0; i < 8; i++) {
 				GETSHORT(s, cp);
 				if (s != 0) {
-					if (tp > (u_char *)name) {
+					if (tp > (uint8_t *)name) {
 						in_v6_break = 0;
 						tp[0] = ':';
 						tp++;
 					}
-					tp += sprintf((char*)tp,"%x",s);
+					tp += snprintf((char*)tp, sizeof(name) - (tp - (uint8_t *) name), "%x", s);
 				} else {
 					if (!have_v6_break) {
 						have_v6_break = 1;
@@ -658,7 +671,7 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			n = ((int)cp[0]) & 0xFF;
 			cp++;
 			add_assoc_long(subarray, "masklen", n);
-			tp = (u_char*)name;
+			tp = (uint8_t*)name;
 			if (n > 15) {
 				have_v6_break = 1;
 				in_v6_break = 1;
@@ -667,13 +680,14 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			}
 			if (n % 16 > 8) {
 				/* Partial short */
+				CHECKCP(1);
 				if (cp[0] != 0) {
-					if (tp > (u_char *)name) {
+					if (tp > (uint8_t *)name) {
 						in_v6_break = 0;
 						tp[0] = ':';
 						tp++;
 					}
-					sprintf((char*)tp, "%x", cp[0] & 0xFF);
+					snprintf((char*)tp, sizeof(name) - (tp - (uint8_t *) name), "%x", cp[0] & 0xFF);
 				} else {
 					if (!have_v6_break) {
 						have_v6_break = 1;
@@ -693,12 +707,12 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 				CHECKCP(2);
 				GETSHORT(s, cp);
 				if (s != 0) {
-					if (tp > (u_char *)name) {
+					if (tp > (uint8_t *)name) {
 						in_v6_break = 0;
 						tp[0] = ':';
 						tp++;
 					}
-					tp += sprintf((char*)tp,"%x",s);
+					tp += snprintf((char*)tp, sizeof(name) - (tp - (uint8_t *) name),"%x",s);
 				} else {
 					if (!have_v6_break) {
 						have_v6_break = 1;
@@ -722,7 +736,7 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			if (cp < p + dlen) {
 				n = dn_expand(answer->qb2, end, cp, name, (sizeof name) - 2);
 				if (n < 0) {
-					return NULL;
+					goto fail;
 				}
 				cp += n;
 				add_assoc_string(subarray, "chain", name);
@@ -739,7 +753,7 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 			add_assoc_long(subarray, "port", n);
 			n = dn_expand(answer->qb2, end, cp, name, (sizeof name) - 2);
 			if (n < 0) {
-				return NULL;
+				goto fail;
 			}
 			cp += n;
 			add_assoc_string(subarray, "target", name);
@@ -775,7 +789,7 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 
 			n = dn_expand(answer->qb2, end, cp, name, (sizeof name) - 2);
 			if (n < 0) {
-				return NULL;
+				goto fail;
 			}
 			cp += n;
 			add_assoc_string(subarray, "replacement", name);
@@ -788,6 +802,12 @@ static u_char *php_parserr(u_char *cp, u_char *end, querybuf *answer, int type_t
 	}
 
 	return cp;
+
+fail:
+	/* Drop the partially built record, so that the caller does not publish it. */
+	zval_ptr_dtor(subarray);
+	ZVAL_UNDEF(subarray);
+	return NULL;
 }
 /* }}} */
 
@@ -799,6 +819,7 @@ PHP_FUNCTION(dns_get_record)
 	zend_long type_param = PHP_DNS_ANY;
 	zval *authns = NULL, *addtl = NULL;
 	int type_to_fetch;
+	int dns_errno;
 #if defined(HAVE_DNS_SEARCH)
 	struct sockaddr_storage from;
 	uint32_t fromsize = sizeof(from);
@@ -808,14 +829,14 @@ PHP_FUNCTION(dns_get_record)
 	struct __res_state *handle = &state;
 #endif
 	HEADER *hp;
-	querybuf answer;
-	u_char *cp = NULL, *end = NULL;
+	querybuf answer = {0};
+	uint8_t *cp = NULL, *end = NULL;
 	int n, qd, an, ns = 0, ar = 0;
 	int type, first_query = 1, store_results = 1;
 	bool raw = 0;
 
 	ZEND_PARSE_PARAMETERS_START(1, 5)
-		Z_PARAM_STRING(hostname, hostname_len)
+		Z_PARAM_PATH(hostname, hostname_len)
 		Z_PARAM_OPTIONAL
 		Z_PARAM_LONG(type_param)
 		Z_PARAM_ZVAL(authns)
@@ -947,8 +968,9 @@ PHP_FUNCTION(dns_get_record)
 			n = php_dns_search(handle, hostname, C_IN, type_to_fetch, answer.qb2, sizeof answer);
 
 			if (n < 0) {
+				dns_errno = php_dns_errno(handle);
 				php_dns_free_handle(handle);
-				switch (h_errno) {
+				switch (dns_errno) {
 					case NO_DATA:
 					case HOST_NOT_FOUND:
 						continue;
@@ -1037,10 +1059,10 @@ PHP_FUNCTION(dns_get_mx)
 	zval *mx_list, *weight_list = NULL;
 	int count, qdc;
 	u_short type, weight;
-	querybuf answer;
-	char buf[MAXHOSTNAMELEN];
+	querybuf answer = {0};
+	char buf[MAXHOSTNAMELEN] = {0};
 	HEADER *hp;
-	u_char *cp, *end;
+	uint8_t *cp, *end, *rdend;
 	int i;
 #if defined(HAVE_DNS_SEARCH)
 	struct sockaddr_storage from;
@@ -1052,7 +1074,7 @@ PHP_FUNCTION(dns_get_mx)
 #endif
 
 	ZEND_PARSE_PARAMETERS_START(2, 3)
-		Z_PARAM_STRING(hostname, hostname_len)
+		Z_PARAM_PATH(hostname, hostname_len)
 		Z_PARAM_ZVAL(mx_list)
 		Z_PARAM_OPTIONAL
 		Z_PARAM_ZVAL(weight_list)
@@ -1076,15 +1098,15 @@ PHP_FUNCTION(dns_get_mx)
 		RETURN_FALSE;
 	}
 #elif defined(HAVE_RES_NSEARCH)
-    memset(&state, 0, sizeof(state));
-    if (res_ninit(handle)) {
+	memset(&state, 0, sizeof(state));
+	if (res_ninit(handle)) {
 			RETURN_FALSE;
 	}
 #else
 	res_init();
 #endif
 
-	i = php_dns_search(handle, hostname, C_IN, DNS_T_MX, answer.qb2, sizeof answer);
+	i = php_dns_search(handle, hostname, C_IN, DNS_T_MX, answer.qb2, sizeof(answer));
 	if (i < 0) {
 		php_dns_free_handle(handle);
 		RETURN_FALSE;
@@ -1105,6 +1127,10 @@ PHP_FUNCTION(dns_get_mx)
 			RETURN_FALSE;
 		}
 		cp += i;
+		if (cp + 10 > end) {
+			php_dns_free_handle(handle);
+			RETURN_FALSE;
+		}
 		GETSHORT(type, cp);
 		cp += INT16SZ + INT32SZ;
 		GETSHORT(i, cp);
@@ -1112,12 +1138,17 @@ PHP_FUNCTION(dns_get_mx)
 			cp += i;
 			continue;
 		}
-		GETSHORT(weight, cp);
-		if ((i = dn_expand(answer.qb2, end, cp, buf, sizeof(buf)-1)) < 0) {
+		rdend = cp + i;
+		if (i < 2 || rdend > end) {
 			php_dns_free_handle(handle);
 			RETURN_FALSE;
 		}
-		cp += i;
+		GETSHORT(weight, cp);
+		if ((i = dn_expand(answer.qb2, rdend, cp, buf, sizeof(buf)-1)) < 0) {
+			php_dns_free_handle(handle);
+			RETURN_FALSE;
+		}
+		cp = rdend;
 		add_next_index_string(mx_list, buf);
 		if (weight_list) {
 			add_next_index_long(weight_list, weight);
@@ -1129,24 +1160,3 @@ PHP_FUNCTION(dns_get_mx)
 /* }}} */
 #endif /* HAVE_FULL_DNS_FUNCS */
 #endif /* !defined(PHP_WIN32) && HAVE_DNS_SEARCH_FUNC */
-
-#if HAVE_FULL_DNS_FUNCS && !defined(PHP_WIN32)
-PHP_MINIT_FUNCTION(dns) {
-	REGISTER_LONG_CONSTANT("DNS_A",     PHP_DNS_A,     CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_NS",    PHP_DNS_NS,    CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_CNAME", PHP_DNS_CNAME, CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_SOA",   PHP_DNS_SOA,   CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_PTR",   PHP_DNS_PTR,   CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_HINFO", PHP_DNS_HINFO, CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_CAA",   PHP_DNS_CAA,   CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_MX",    PHP_DNS_MX,    CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_TXT",   PHP_DNS_TXT,   CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_SRV",   PHP_DNS_SRV,   CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_NAPTR", PHP_DNS_NAPTR, CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_AAAA",  PHP_DNS_AAAA,  CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_A6",    PHP_DNS_A6,    CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_ANY",   PHP_DNS_ANY,   CONST_CS | CONST_PERSISTENT);
-	REGISTER_LONG_CONSTANT("DNS_ALL",   PHP_DNS_ALL,   CONST_CS | CONST_PERSISTENT);
-	return SUCCESS;
-}
-#endif /* HAVE_FULL_DNS_FUNCS */

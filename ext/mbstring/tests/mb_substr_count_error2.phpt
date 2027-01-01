@@ -1,15 +1,9 @@
 --TEST--
 Test mb_substr_count() function : error conditions - pass unknown encoding
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_substr_count') or die("skip mb_substr_count() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
 --FILE--
 <?php
-/*
- * Test behaviour of mb_substr_count() function when passed an unknown encoding
- */
 
 echo "*** Testing mb_substr_count() : error conditions ***\n";
 
@@ -22,7 +16,7 @@ echo "\n-- Testing mb_substr_count() function with an unknown encoding --\n";
 try {
     var_dump(mb_substr_count($haystack, $needle, $encoding));
 } catch (\ValueError $e) {
-    echo $e->getMessage() . \PHP_EOL;
+    echo $e::class, ': ', $e->getMessage(), PHP_EOL;
 }
 
 ?>
@@ -30,4 +24,4 @@ try {
 *** Testing mb_substr_count() : error conditions ***
 
 -- Testing mb_substr_count() function with an unknown encoding --
-mb_substr_count(): Argument #3 ($encoding) must be a valid encoding, "unknown-encoding" given
+ValueError: mb_substr_count(): Argument #3 ($encoding) must be a valid encoding, "unknown-encoding" given

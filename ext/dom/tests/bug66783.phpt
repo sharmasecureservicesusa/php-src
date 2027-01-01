@@ -9,9 +9,9 @@ $doc->loadXML('<root></root>');
 $e = $doc->createElement('e');
 try {
     $e->appendChild($doc);
-} catch (DOMException $ex) {
-    echo $ex->getMessage(), PHP_EOL;
+} catch (Throwable $ex) {
+    echo $ex::class, ': ', $ex->getMessage(), "\n";
 }
 ?>
---EXPECTF--
-Hierarchy Request Error
+--EXPECT--
+DOMException: Hierarchy Request Error

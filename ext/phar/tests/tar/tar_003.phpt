@@ -1,7 +1,7 @@
 --TEST--
 Phar: tar-based phar, valid 1
---SKIPIF--
-<?php if (!extension_loaded('phar')) die('skip'); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.readonly=0
 phar.require_hash=0
@@ -28,7 +28,7 @@ echo file_get_contents($alias . '/internal/file/here');
 try {
 $tar = opendir($alias . '/');
 } catch (Exception $e) {
-echo $e->getMessage()."\n";
+echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 while (false !== ($v = readdir($tar))) {

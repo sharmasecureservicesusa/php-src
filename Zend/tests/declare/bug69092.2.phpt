@@ -1,0 +1,16 @@
+--TEST--
+Bug #69092-2 (Declare Encoding Compile Check Wrong) - multibyte off
+--INI--
+zend.multibyte=0
+--FILE--
+<?php
+echo "Hi";
+
+function foo() {
+    declare(encoding="UTF-8");
+}
+
+echo "Bye"
+?>
+--EXPECTF--
+Fatal error: Encoding declaration must be the very first statement in the script in %s on line %d

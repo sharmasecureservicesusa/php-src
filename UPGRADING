@@ -1,4 +1,4 @@
-PHP 8.1 UPGRADE NOTES
+PHP 8.7 UPGRADE NOTES
 
 1. Backward Incompatible Changes
 2. New Features
@@ -20,231 +20,180 @@ PHP 8.1 UPGRADE NOTES
 ========================================
 
 - Core:
-  . Access to the $GLOBALS array is now subject to a number of restrictions.
-    Read and write access to individual array elements like $GLOBALS['var']
-    continues to work as-is. Read-only access to the entire $GLOBALS array also
-    continues to be supported. However, write access to the entire $GLOBALS
-    array is no longer supported. For example, array_pop($GLOBALS) will result
-    in an error.
-    RFC: https://wiki.php.net/rfc/restrict_globals_usage
-  . Passing null to a non-nullable argument of a built-in function is
-    deprecated. This matches the behavior of user-defined functions, where null
-    is never accepted by non-nullable arguments.
-    user-defined functions.
-
-        var_dump(str_contains("foobar", null));
-        // Deprecated: Passing null to parameter #2 ($needle) of type string
-        //             is deprecated
-
-    RFC: https://wiki.php.net/rfc/deprecate_null_to_scalar_internal_arg
-  . When a method using static variables is inherited, the inherited method
-    will now initialize the static variables to their original values, rather
-    than the values at the time of inheritance:
-
-        class A {
-            public function counter() {
-                static $counter = 0;
-                $counter++;
-                return $counter;
-            }
-        }
-
-        var_dump((new A)->counter()); // int(1)
-
-        eval('class B extends A {}'); // eval() to prevent early binding.
-
-        var_dump((new B)->counter()); // int(1), previously int(2)
-        var_dump((new A)->counter()); // int(2)
-        var_dump((new B)->counter()); // int(2), previously int(3)
-
-    Previously the behavior would be different depending on whether A::counter()
-    was called before class B was declared, or after it was declared.
-
-- Fileinfo:
-  . The fileinfo functions now accept and return, respectively, finfo objects
-    instead of resources.
-
-- IMAP:
-  . The IMAP functions now accept and return, respectively, IMAPConnection objects
-    instead of resources.
-
-- LDAP:
-  . The LDAP functions now accept and return, respectively, LDAP objects
-    instead of "ldap link" resources. Return value checks using is_resource()
-    should be replaced with checks for `false`.
-  . The LDAP functions now accept and return, respectively, LDAPResult objects
-    instead of "ldap result" resources. Return value checks using is_resource()
-    should be replaced with checks for `false`.
-  . The LDAP functions now accept and return, respectively, LDAPResultEntry
-    objects instead of "ldap result entry" resources. Return value checks using
-    is_resource() should be replaced with checks for `false`.
-
-- MySQLi:
-  . mysqli_fetch_fields() and mysqli_fetch_field_direct() will now always return
-    zero for max_length. You can compute this information by iterating over the
-    result set and taking the maximum length. This is what PHP was doing
-    internally previously.
-  . The MYSQLI_STMT_ATTR_UPDATE_MAX_LENGTH option no longer has an effect.
-  . The MYSQLI_STORE_RESULT_COPY_DATA option no longer has an effect.
-  . The default error handling mode has been changed from "silent" to
-    "exceptions". See https://www.php.net/manual/en/mysqli-driver.report-mode.php
-    for details of behavior changes and how to explicitly set this attribute. To
-    keep the old behavior, use mysqli_report(MYSQLI_REPORT_OFF);
-    RFC: https://wiki.php.net/rfc/mysqli_default_errmode
-  . Classes extending mysqli_stmt::execute() will be required to specify the
-    additional parameter now.
-    RFC: https://wiki.php.net/rfc/mysqli_bind_in_execute
-
-- MySQLnd:
-  . The mysqlnd.fetch_copy_data ini setting has been removed. However, this
-    should not result in user-visible behavior changes.
-
-- PDO:
-  . PDO::ATTR_STRINGIFY_FETCHES now also stringifies values of type bool to
-    "0" or "1". Previously booleans were not stringified.
-  . Calling bindColumn() with PDO::PARAM_LOB (and assuming stringification is
-    not enabled) will now consistently bind a stream result, as documented.
-    Previously the result would be either a stream or a string depending on the
-    used database driver and the time the binding is performed.
-
-- PDO MySQL:
-  . Integers and floats in result sets will now be returned using native PHP
-    types instead of strings when using emulated prepared statements. This
-    matches the behavior of native prepared statements. You can restore the
-    previous behavior by enabling the PDO::ATTR_STRINGIFY_FETCHES option.
-
-- PDO SQLite:
-  . Integers and floats in results sets will now be returned using native PHP
-    types. You can restore the previous behavior by enabling the
-    PDO::ATTR_STRINGIFY_FETCHES option.
-
-- Standard:
-  . version_compare() no longer accepts undocumented operator abbreviations.
-  . htmlspecialchars(), htmlentities(), htmlspecialchars_decode(),
-    html_entity_decode() and get_html_translation_table() now use
-    ENT_QUOTES | ENT_SUBSTITUTE rather than ENT_COMPAT by default. This means
-    that ' is escaped to &#039; while previously it was left alone.
-    Additionally, malformed UTF-8 will be replaced by a Unicode substitution
-    character, instead of resulting in an empty string.
-  . debug_zval_dump() will now print reference wrappers with their refcount,
-    instead of only prepending a "&" to the value. This more accurately models
-    reference representation since PHP 7.0.
-  . debug_zval_dump() will not print "interned" instead of a dummy refcount of
-    one for interned strings and immutable arrays.
-  . fputcsv() now accepts a new "eol" argument which allow to define a custom
-    eol sequence, the default remains the same and is "\n".
-
-- SPL:
-  . SplFileObject::fputcsv() now accepts a new "eol" argument which allow to
-    define a custom eol sequence, the default remains the same and is "\n".
-
-========================================
-2. New Features
-========================================
-
-- Core:
-  . It is now possible to specify octal integer by using the explicit "0o"/"0O"
-    prefix similar to hexadecimal ("0x"/"0X) and binary ("0b"/"0B") integer
-    literals.
-    RFC: https://wiki.php.net/rfc/explicit_octal_notation
-  . Added support for array unpacking with strings keys.
-    RFC: https://wiki.php.net/rfc/array_unpacking_string_keys
-  . Added support for enumerations.
-    RFC: https://wiki.php.net/rfc/enumerations
-  . Added support for never return type
-    RFC: https://wiki.php.net/rfc/noreturn_type
-  . Added support for fibers.
-    RFC: https://wiki.php.net/rfc/fibers
+  . Block declaration support for the encoding declare has been removed as it
+    did not function properly.
+  . Float to string conversion no longer leaves a trailing zero when rounding
+    an exact tie down: sprintf('%.3G', 370500.0) now returns "3.7E+5".
+  . Zend Signals has been removed, along with the --disable-zend-signals
+    configure option and the "Zend Signal Handling" phpinfo() entry. Signals
+    are no longer deferred while the engine runs, including while OPcache
+    writes to shared memory. pcntl_signal() handlers are replaced at request
+    shutdown by the handler installed before the request, instead of SIG_DFL.
+    pcntl_signal() no longer unblocks the signal: a signal blocked with
+    pcntl_sigprocmask() stays blocked.
 
 - Curl:
-  . Added CURLOPT_DOH_URL option.
-  . Added CURLStringFile, which can be used to post a file from a string rather
-    than a file:
+  . curl_multi_exec() now throws a TypeError when $still_running cannot be
+    converted to an int.
+  . Nested arrays in CURLOPT_POSTFIELDS now throw a TypeError, instead of being
+    silently converted to the string "Array".
+  . Negative values for CURLOPT_POSTREDIR are now rejected, making
+    curl_setopt() return false, instead of being silently interpreted as a
+    combination of redirect types.
 
-        $file = new CURLStringFile($data, 'filename.txt', 'text/plain');
-        curl_setopt($curl, CURLOPT_POSTFIELDS, ['file' => $file]);
+- DOM:
+  . While DOMXPath or Dom\XPath evaluates an expression with PHP functions
+    registered, the nodes it can reach are read-only: the tree of the
+    evaluated document, the tree of every node a php:function() callback
+    returned, and the detached subtree of the context node or of a node
+    passed to a callback. Modifying such a node throws a DOMException with
+    code DOM_NO_MODIFICATION_ALLOWED_ERR (a warning when strictErrorChecking
+    is disabled), and modifying it through SimpleXML throws an Error.
+    Creating and modifying new nodes and setting document properties such as
+    formatOutput or documentURI are still allowed. Transforming the evaluated
+    document with XSLTProcessor throws the same exception, unless the
+    processor copies the document (cloneDocument set to true before
+    importStylesheet() is called).
+  . Following the HTML Standard, Dom\HTMLDocument and innerHTML now parse
+    "<?" followed by a letter or "_" as a Dom\ProcessingInstruction instead of
+    a Dom\Comment, and the HTML serializer now ends a processing instruction
+    with "?>" instead of ">".
 
-- FPM:
-  . Added openmetrics status format. It can be used by Prometheus to fetch FPM
-    metrics.
-  . Added new pool option for the dynamic process manager called
-    pm.max_spawn_rate. It allows to start number of children in a faster rate
-    when dynamic pm is selected. The default value is 32 which was the previous
-    hard coded value.
+- GD:
+  . imagettftext(), imagefttext(), imagettfbbox() and imageftbbox() now throw
+    a ValueError when $angle is not finite (NAN, INF or -INF). Previously, the
+    value was passed to FreeType and the result was meaningless.
+  . imagelayereffect() now throws a ValueError when $effect is not one of the
+    IMG_EFFECT_* constants. Previously, any value was accepted without error.
 
-- hash:
-  . The following functions have changed signatures:
-
-    - function hash(string $algo, string $data, bool $binary = false, array $options = []): string|false {}
-    - function hash_file(string $algo, string $filename, bool $binary = false, array $options = []): string|false {}
-    - function hash_init(string $algo, int $flags = 0, string $key = "", array $options = []): HashContext {}
-
-    The additional `$options` argument can be used to pass algorithm specific data.
-
-  . Added MurmurHash3 with streaming support. The following variants are implemented:
-
-    - murmur3a, 32-bit hash
-    - murmur3c, 128-bit hash for x86
-    - murmur3f, 128-bit hash for x64
-
-    The initial hash state can be passed through the `seed` key in the `$options` array, for example:
-
-    ```php
-    $h = hash("murmur3f", $data, options: ["seed" => 42]);
-    echo $h, "\n";
-    ```
-
-    A valid seed value is within the range from 0 to the platform defined UINT_MAX, usually 4294967295.
-
-  . Added xxHash. The implementation brings in the following arguments
-
-    - xxh32, 32-bit hash
-    - xxh64, 64-bit hash
-    - xxh3, 64-bit hash
-    - xxh128, 128-bit hash
-
-    The initial hash state can be passed through the `seed` key in the `$options` array, for example:
-
-    ```php
-    $h = hash("xxh3", $data, options: ["seed" => 42]);
-    echo $h, "\n";
-    ```
-
-    Secret usage is supported through passing the `secret` key in the `$options` array, too:
-
-    ```php
-    $h = hash("xxh3", $data, options: ["secret" => "at least 136 bytes long secret here"]);
-    echo $h, "\n";
-    ```
-
-    Note, that the quality of the custom secret is crucial for the quality of the resulting hash. It is
-    highly recommended for the secret to use the best possible entropy.
+- Intl:
+  . UConverter::setSubstChars() now rejects substitution strings longer than
+    127 bytes. Previously, the length could be truncated and only a prefix of
+    the string used for substitution.
+  . MessageFormatter::parse(), MessageFormatter::parseMessage(),
+    msgfmt_parse() and msgfmt_parse_message() now use PHP's default time zone
+    for date and time arguments. Previously, they used ICU's default time zone
+    until the first format() call on the formatter. If format() has already
+    cached a time zone on the formatter, parse() and msgfmt_parse() reuse it.
+    Parsing a date or time throws an IntlException if the formatter needs
+    PHP's default time zone and ICU does not recognize it.
+  . IntlException::getCode() now returns the intl error code, the same
+    value as intl_get_error_code(). Previously, it was always 0.
+    Exceptions thrown without an intl error code, such as an unknown
+    time zone, still have code 0.
+  . When NumberFormatter::setPattern() or numfmt_set_pattern() fails to apply
+    a pattern, intl_get_error_code() now returns the ICU error code.
+    Previously, it returned U_ZERO_ERROR. With intl.use_exceptions enabled,
+    IntlException::getCode() now returns the same ICU error code.
 
 - MySQLi:
-  . The mysqli.local_infile_directory ini setting has been added, which can be
-    used to specify a directory from which files are allowed to be loaded. It
-    is only meaningful if mysqli.allow_local_infile is not enabled, as all
-    directories are allowed in that case.
-  . Binding in execute has been added to mysqli prepared statements.
-    Parameters can now be passed to mysqli_stmt::execute as an array.
-    RFC: https://wiki.php.net/rfc/mysqli_bind_in_execute
+  . The properties of mysqli_driver, mysqli, mysqli_result, mysqli_stmt and
+    mysqli_warning are now virtual. get_class_vars(), get_object_vars(),
+    casting to array, var_export(), json_encode() and serialize() never show
+    them. var_dump() and print_r() still show the current values.
+  . mysqli_driver::$report_mode no longer has a default value in Reflection.
+  . unset() on a property of a mysqli class, and indirect modification of a
+    read-only one, such as $mysqli->errno++, a reference to it or
+    $mysqli->error_list[] = ..., now throw an Error.
 
-- PDO MySQL:
-  . The PDO::MYSQL_ATTR_LOCAL_INFILE_DIRECTORY attribute has been added, which
-    can be used to specify a directory from which files are allowed to be
-    loaded. It is only meaningful if PDO::MYSQL_ATTR_LOCAL_INFILE is not
-    enabled, as all directories are allowed in that case.
+- PDO:
+  . PDOStatement::bindColumn() now throws a ValueError when the column name is
+    not present in the result set. It previously reported the condition
+    through PDO::ATTR_ERRMODE and returned false.
 
-- PDO SQLite:
-  . SQLite's "file:" DSN syntax is now supported, which allows specifying
-    additional flags. This feature is not available if open_basedir is set.
-    Example:
+- Reflection:
+  . The public $name and $class properties of ReflectionClass,
+    ReflectionClassConstant, ReflectionProperty, ReflectionMethod,
+    ReflectionFunctionAbstract, ReflectionParameter, ReflectionExtension,
+    ReflectionZendExtension, ReflectionAttribute and ReflectionConstant are
+    now readonly.
 
-        new PDO('sqlite:file:path/to/sqlite.db?mode=ro')
+- SOAP:
+  . SoapClient no longer follows an HTTP redirect to a different origin
+    (scheme, host, or port) and throws a SoapFault instead. Previously the
+    request body and the configured credentials and headers were resent to
+    the new origin. A redirect from http to https on the same host is still
+    followed. Set the new follow_cross_origin_redirects option to true to
+    restore the previous behavior.
 
-- Posix:
-  . Added POSIX_RLIMIT_KQUEUES and POSIX_RLIMIT_NPTS. These rlimits are only
-    available on FreeBSD.
+- Session:
+  . Setting session.cookie_path to a value containing one of ";\r\n", or
+    session.cookie_domain to a value containing one of ",; \t\r\n\013\014",
+    now emits a warning and leaves the setting unchanged. Previously such a
+    value was appended to the Set-Cookie header verbatim, which let an
+    application terminate one attribute and append further ones.
+
+- Standard:
+  . ini_get_all() now matches extension names case-insensitively using ASCII
+    rules, independently of the current locale. Names that differ only in
+    capitalization from a loaded extension now succeed instead of emitting a
+    warning and returning false.
+    RFC: https://wiki.php.net/rfc/case_insensitive_ini_get_all
+  . bindec(), octdec(), hexdec() and base_convert() now throw an Exception
+    when the passed string contains characters that are invalid for the
+    specified number base.
+  . pack() now throws a TypeError when a value for an integer or floating-point
+    format code cannot be converted to int or float, instead of silently
+    coercing it. Floating-point format codes use PHP numeric-string syntax, so
+    "INF" and "NAN" strings are no longer accepted; the corresponding float
+    values remain accepted. Integer format codes may emit E_DEPRECATED when
+    converting a float or float-string to int loses precision. Integer and
+    floating-point format codes emit E_WARNING for leading-numeric strings.
+    These diagnostics are propagated if an error handler converts them to
+    exceptions.
+  . The number of filters that can be chained in a php://filter URL is limited
+    to 16 by default. Set the stream context option max_filter_count to change
+    this.
+  . password_get_info() and password_needs_rehash() no longer identify a
+    string as a bcrypt hash if its salt or hash part contains characters
+    outside the bcrypt alphabet or has non-zero padding bits. Such strings
+    could never be verified by password_verify().
+
+========================================
+2. New Features
+========================================
+
+- Core:
+  . The "Unknown named parameter" error now includes the declared name when
+    the supplied name has a unique ASCII case-insensitive match and the
+    matching parameter has yet to receive an argument.
+
+- Curl:
+  . Multiple files can now be uploaded with the same field name by passing an
+    array of CURLFile or CURLStringFile objects to CURLOPT_POSTFIELDS.
+  . Support for upstream options CURLOPT_ECH, CURLOPT_HAPROXY_CLIENT_IP, and
+    CURLOPT_SERVER_RESPONSE_TIMEOUT_MS.
+
+- Intl:
+  . Added IntlRelativeDateTimeFormatter to format relative date and time offsets
+    using locale-specific text, such as "yesterday" or "in 3 days". Its format()
+    method uses a textual form when available and a numeric form otherwise,
+    while formatNumeric() always uses a numeric form. combineDateAndTime()
+    combines already formatted date and time strings according to the locale.
+    The constructor accepts an optional NumberFormatter to customize numeric
+    output; subsequent configuration changes to that object are reflected in
+    formatting results. Styles, capitalization contexts, and units are selected
+    using the IntlRelativeDateTimeFormatterStyle,
+    IntlRelativeDateTimeFormatterCapitalization, and
+    IntlRelativeDateTimeFormatterUnit enums, respectively.
+    RFC: https://wiki.php.net/rfc/reldateformatter
+  . Locale::acceptFromHttp() and locale_accept_from_http() now accept an
+    optional $availableLocales array argument. When given, the
+    Accept-Language header is matched against these locales instead of all
+    locales known to ICU, and the matching entry is returned as passed.
+    A ValueError is thrown if the array is empty or contains an invalid
+    locale, and a TypeError if it contains a non-string value.
+  . Locale::composeLocale() and locale_compose() now accept an optional $flags
+    argument. With Locale::COMPOSE_ADD_KEYWORDS, the array entries that are
+    not subtags are added as keywords, so the result of Locale::getKeywords()
+    can be composed back. Keys and values in BCP 47 form, such as
+    'tz' => 'nlams', are converted to the legacy form that
+    Locale::getKeywords() returns. An invalid keyword or value makes it return
+    false.
+
+- Streams:
+  . The so_linger, so_rcvbuf and so_sndbuf stream socket context options are
+    now also applied to unix and unix datagram sockets.
 
 ========================================
 3. Changes in SAPI modules
@@ -254,53 +203,99 @@ PHP 8.1 UPGRADE NOTES
 4. Deprecated Functionality
 ========================================
 
-- MySQLi:
-  . The mysqli_driver::$driver_version property has been deprecated. The driver
-    version is meaningless as it hasn't been updated in more than a decade. Use
-    PHP_VERSION_ID instead.
-  . Calling mysqli::get_client_info in OO style or passing $mysqli argument to
-    mysqli_get_client_info() function has been deprecated. Use
-    mysqli_get_client_info() without any arguments to obtain the client
-    library version information.
-
 ========================================
 5. Changed Functions
 ========================================
 
-- Core:
-  . Properties order used in foreach, var_dump(), serialize(), object comparison
-    etc. was changed. Now properties are naturally ordered according to their
-    declaration and inheritance. Properties declared in a base class are going
-    to be before the child properties. This order is consistent with internal
-    layout of properties in zend_object structure and repeats the order in
-    default_properties_table[] and properties_info_table[]. The old order was
-    not documented and was caused by class inheritance implementation details.
+- Intl:
+  . IntlCalendar::fromDateTime() and intlcal_from_date_time() now preserve
+    milliseconds from DateTime objects and date strings. Previously, they
+    discarded fractional seconds.
 
-- Filter:
-  . The FILTER_FLAG_ALLOW_OCTAL flag of the FILTER_VALIDATE_INT filter now accept
-    octal string with the leading octal prefix ("0o"/"0O")
-    RFC: https://wiki.php.net/rfc/explicit_octal_notation
+- Sockets:
+  . socket_accept() now records a failure on the listening socket, so that
+    socket_last_error($socket) and socket_clear_error($socket) see it.
+  . socket_recvmsg() now records a failure on the Socket, so that
+    socket_last_error($socket) reports it, and no longer emits a warning for
+    EAGAIN on a non-blocking socket, as socket_recv() and socket_sendmsg() do.
 
-- GMP:
-  . All GMP function now accept octal string with the leading octal prefix ("0o"/"0O")
-    RFC: https://wiki.php.net/rfc/explicit_octal_notation
+- Standard:
+  . stream_select() no longer fails once a watched descriptor exceeds
+    FD_SETSIZE. The descriptor set now grows on demand on both POSIX (bitset)
+    and Windows (winsock fd_set), so code watching many streams works without
+    rebuilding PHP with --enable-fd-setsize. On Windows, selecting on more than
+    64 pipe or file handles no longer crashes; it fails with a warning, as that
+    path remains bounded by WaitForMultipleObjects().
 
 ========================================
 6. New Functions
 ========================================
 
-- Core:
-  . Added array_is_list(array $array), which will return true if the array keys are 0 .. count($array)-1 in that order.
-    RFC: https://wiki.php.net/rfc/is_list
-
-- Standard:
-  . Added fsync() and fdatasync(), which instruct the operating system to
-    flush its buffers to physical storage.
-    RFC: https://wiki.php.net/rfc/fsync_function
+- Intl:
+  . Added Locale::getParent() and locale_get_parent() to retrieve the parent
+    locale ID. ICU truncates the ID at the last underscore, so "zh_Hant_TW"
+    yields "zh_Hant". An ID without an underscore yields an empty string.
+  . Added Locale::getName() and locale_get_name() to normalize a locale ID
+    while retaining its keywords. Locale::getBaseName() and
+    locale_get_base_name() return the normalized ID without keywords.
+  . Added Locale::getISOLanguages() and Locale::getISOCountries() to retrieve
+    ICU's lists of language and country codes. The language list includes
+    two-letter codes and selected three-letter codes. The country list uses
+    two-letter codes.
+    The procedural aliases are locale_get_iso_languages() and
+    locale_get_iso_countries().
+  . Added Locale::getISO3Language() and Locale::getISO3Country() to retrieve
+    three-letter ISO language and country codes from a locale ID. Each returns
+    an empty string if ICU has no code for the requested component.
+    The procedural aliases are locale_get_iso3_language() and
+    locale_get_iso3_country().
+  . Added IntlCalendar::getTemporalMonthCode() and
+    intlcal_get_temporal_month_code() to retrieve the Temporal month code
+    for a calendar date, such as "M05L" for Adar I in the Hebrew calendar.
+    Requires ICU 73 or later. ICU 73 and 74 must expose the draft API.
+  . Added Transliterator::toRules() and transliterator_to_rules() to export
+    rules that can be used to recreate a transliterator. The optional
+    $escapeUnprintable argument escapes unprintable characters when true.
+  . Added Collator::getRules() and collator_get_rules() to retrieve collation
+    tailoring rules as a UTF-8 string. These describe locale-specific adjustments
+    to the root collation order; the full root/UCA rules are not included. An
+    empty string is returned if no tailoring rules are available, or false if
+    the rules cannot be converted to UTF-8.
+  . Added IntlNumberFormatter::toSkeleton() to export the formatter settings
+    as a normalized, locale-independent ICU number skeleton.
+  . Added Spoofchecker::getAllowedChars() to export the allowed character set
+    as a UnicodeSet pattern that can be passed to setAllowedChars().
+  . Added Spoofchecker::getChecks() to retrieve the enabled checks as a bitmask.
+  . Added Spoofchecker::getAllowedLocales() to retrieve the configured locale
+    list.
+  . Added Spoofchecker::getRestrictionLevel() to retrieve the configured
+    restriction level as one of the Spoofchecker restriction level constants.
+  . Added grapheme_str_pad() to pad a string to a length counted in grapheme
+    clusters, the grapheme counterpart of str_pad() and mb_str_pad().
+    RFC: https://wiki.php.net/rfc/grapheme_str_pad
+  . Added MessageFormatter::setTimeZone() and MessageFormatter::getTimeZone()
+    to set the time zone used for date and time arguments. null restores PHP's
+    default time zone.
 
 ========================================
 7. New Classes and Interfaces
 ========================================
+
+- Intl:
+  . IntlRelativeDateTimeFormatter
+  . enum IntlRelativeDateTimeFormatterStyle
+  . enum IntlRelativeDateTimeFormatterCapitalization
+  . enum IntlRelativeDateTimeFormatterUnit
+    RFC: https://wiki.php.net/rfc/reldateformatter
+  . Added IntlNumberFormatter class to format a number with a given locale
+    and ICU number skeleton, which also covers measurement units, e.g.
+    "measure-unit/speed-kilometer-per-hour unit-width-full-name".
+    IntlNumberFormatter::format() accepts an int, a float or a decimal
+    string without exponent, the latter being formatted with arbitrary
+    precision.
+    IntlNumberFormatter::createFromSkeleton() rejects a scale/ option in
+    exponent notation, e.g. "scale/1e3".
+    It is supported from icu 63.
 
 ========================================
 8. Removed Extensions and SAPIs
@@ -310,42 +305,149 @@ PHP 8.1 UPGRADE NOTES
 9. Other Changes to Extensions
 ========================================
 
-- MySQLi:
-  . The mysqli_stmt::next_result() and mysqli::fetch_all() methods are now
-    available when linking against libmysqlclient.
-
-- OpenSSL:
-  . The OpenSSL extension now requires at least OpenSSL version 1.0.2.
-
-- Standard:
-  . --with-password-argon2 now uses pkg-config to detect libargon2. As such,
-    an alternative libargon2 location should now be specified using
-    PKG_CONFIG_PATH.
-
 ========================================
 10. New Global Constants
 ========================================
 
-- MySQLi:
-  . MYSQLI_REFRESH_REPLICA has been added as a replacement for
-    MYSQLI_REFRESH_SLAVE, in line with an upstream change in MySQL. The old
-    constant is still available for backwards-compatibility reasons, but may
-    be deprecated/removed in the future.
+- Curl:
+  . New options: CURLOPT_ECH, CURLOPT_HAPROXY_CLIENT_IP,
+    CURLOPT_SERVER_RESPONSE_TIMEOUT_MS.
+  . CURLOPT_MAIL_RCPT_ALLOWFAILS is the correctly spelled alternative to
+    CURLOPT_MAIL_RCPT_ALLLOWFAILS.
 
 ========================================
 11. Changes to INI File Handling
 ========================================
 
+- Core:
+  . The zend.signal_check INI setting has been removed.
+
+- Opcache:
+  . opcache.max_accelerated_files now defaults to 16229 (previously 10000),
+    accepts values up to 1048793 (previously 1000000), and logs a warning for
+    values other than 223, 463, 983, 1979, 3907, 7963, 16229, 32531, 65407,
+    130987, 262237, 524521 and 1048793.
+
 ========================================
 12. Windows Support
 ========================================
-
-. The macro IGNORE_URL_WIN has been removed; it had no effect as of PHP 5.0.0.
 
 ========================================
 13. Other Changes
 ========================================
 
+- Core:
+  . When zend.multibyte is disabled, declare(encoding=...) is silently
+    ignored for UTF-8, UTF8, ASCII, and US-ASCII, matched case-insensitively.
+    Other encoding names still emit a compile-time warning.
+
 ========================================
 14. Performance Improvements
 ========================================
+
+- Core:
+  . A flat unkeyed list assignment from an array literal with one value per
+    target, such as [$a, $b] = [$b, $a], no longer builds the array when the
+    result is unused: the values are evaluated in order, a variable among them
+    is copied, and they are assigned to the targets directly. A value its
+    target does not keep is now released at that assignment instead of after
+    the last one.
+  . The garbage collector now raises its threshold when its runs traverse a
+    large graph of live objects, so that it runs less often. Before, it
+    traversed the whole graph again after every 10000 possible roots.
+  . Improved performance of integer to string conversion (string casts, echo,
+    implode(), json_encode(), serialize(), var_export() and others).
+  . Improved performance of float to string conversion (string casts,
+    sprintf(), number_format(), json_encode(), serialize(), var_export() and
+    others) and of converting long numeric strings to float ((float) casts,
+    json_decode(), unserialize() and others).
+
+- DOM:
+  . Parsing HTML with Dom\HTMLDocument or innerHTML uses much less memory for
+    small inputs.
+
+- FPM:
+  . Improved performance of full status responses when multiple workers
+    start in the same second.
+
+- FTP:
+  . Improved performance of downloads in FTP_ASCII mode by writing each
+    received buffer at once.
+
+- Intl:
+  . Normalizer::normalize() and Normalizer::isNormalized() return directly for
+    ASCII input in all forms except Normalizer::NFKC_CF. In these cases,
+    Normalizer::normalize() and normalizer_normalize() return the input
+    string without copying it.
+  . Improved performance of Collator::sort() and Collator::asort() with
+    Collator::SORT_REGULAR when comparing non-numeric strings.
+  . Improved performance of Collator::sort() and Collator::asort() for numeric
+    strings with Collator::SORT_NUMERIC or Collator::SORT_REGULAR.
+  . Improved performance of the Locale getters (Locale::getPrimaryLanguage(),
+    Locale::getScript(), Locale::getRegion() and others).
+  . Improved performance of the conversions between UTF-8 and UTF-16 used
+    throughout the extension.
+  . Improved performance of IntlDateFormatter::format() and
+    IntlChar::charName().
+  . Improved performance of grapheme_strrev() for long strings containing
+    multibyte characters.
+  . Improved performance of grapheme_strlen(), grapheme_substr(),
+    grapheme_strpos() and the related grapheme functions on ASCII strings
+    longer than 8 bytes.
+
+- PDO:
+  . Improved performance of fetching rows with PDO::FETCH_OBJ.
+
+- Standard:
+  . Improved performance of strcspn() and strpbrk() when searching longer strings
+    with a single-byte character mask.
+  . Improved performance of array_chunk() when not preserving keys.
+  . chunk_split() now returns the input string without copying it when
+    $separator is empty. It also skips the splitting loop when $length
+    equals the input string length.
+  . Improved performance of array_key_last().
+  . Improved performance of array_splice() when inserting without removing
+    elements.
+  . Improved performance of str_replace() when the search string is longer than
+    one byte and the replacement has a different length.
+  . similar_text() now stops searching as soon as a match spans the shorter
+    string. It returns immediately if either string is empty.
+  . Improved performance of str_rot13().
+  . Improved performance of pack() for large strings using the a, A and Z
+    formats.
+  . Improved performance of htmlspecialchars(), htmlentities(),
+    html_entity_decode() and get_html_translation_table(), especially with
+    UTF-8.
+  . htmlspecialchars() returns its input without copying it when nothing needs
+    encoding.
+  . Improved performance of in_array() and array_search() in strict mode when
+    searching for a string.
+  . Improved performance of the string.toupper and string.tolower stream
+    filters.
+  . When $separators is empty, ucwords() now checks only the first byte of
+    the input string.
+  . Improved performance of array_unique() with SORT_STRING on
+    integer-heavy arrays.
+
+- JSON:
+  . Improved performance of json_encode() for strings with non-ASCII
+    characters.
+
+- MBString:
+  . Improved performance of mb_strlen for UTF-8 strings.
+  . Improved performance of mb_substr and mb_strpos for UTF-8 strings.
+  . Improved performance of UTF-8 validation, used by mb_check_encoding() and
+    by the UTF-8 fast paths of mb_strlen(), mb_substr() and other functions.
+    It now uses AVX-512 on x86-64 when available, and NEON on ARM64.
+  . Improved performance of mb_strtolower(), mb_strtoupper(), mb_convert_case()
+    and the case-insensitive search functions (mb_stripos() and others) for
+    UTF-8 strings that are ASCII or start with ASCII characters.
+
+- PDO:
+  . Improved performance of fetching rows with PDO::FETCH_BOTH, the default
+    fetch mode, for results with more than 4 columns.
+
+- PDO_PGSQL:
+  . Improved performance of the SQL parser that handles placeholders in
+    PDO::prepare() and, with emulated prepares, PDOStatement::execute().
+  . Improved performance of fetching integer columns.

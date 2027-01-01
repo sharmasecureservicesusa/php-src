@@ -1,8 +1,12 @@
 --TEST--
 Test posix_getgroups() function : basic functionality
+--EXTENSIONS--
+posix
 --SKIPIF--
 <?php
-    if (!extension_loaded('posix')) die('skip - POSIX extension not loaded');
+if (getenv("GITHUB_ACTIONS") && PHP_OS_FAMILY === "Darwin") {
+    die("flaky Occasionally segfaults on macOS for unknown reasons");
+}
 ?>
 --FILE--
 <?php

@@ -1,16 +1,18 @@
 --TEST--
 Test if socket_recvfrom() receives data sent by socket_sendto() through a Unix domain socket
+--EXTENSIONS--
+sockets
 --SKIPIF--
 <?php
 if (substr(PHP_OS, 0, 3) == 'WIN') {
     die('skip.. Not valid for Windows');
 }
-if (!extension_loaded('sockets')) {
-    die('SKIP The sockets extension is not loaded.');
-}
+?>
 --FILE--
 <?php
-    $socket = socket_create(AF_UNIX, SOCK_DGRAM, SOL_UDP); // cause warning
+    // Whether this conflicting combination emits a warning is platform-dependent
+    // (FreeBSD 14 accepts it), so suppress it.
+    @socket_create(AF_UNIX, SOCK_DGRAM, SOL_UDP);
     $socket = socket_create(AF_UNIX, SOCK_DGRAM, 0);
     if (!$socket) {
         die('Unable to create AF_UNIX socket');
@@ -51,7 +53,6 @@ if (!extension_loaded('sockets')) {
     @unlink($address);
 ?>
 --EXPECTF--
-Warning: socket_create(): Unable to create socket [%d]: Protocol not supported in %s on line %d
 bool(false)
 bool(false)
 Received Ping!

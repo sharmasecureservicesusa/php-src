@@ -1,8 +1,10 @@
 --TEST--
 shm_remove_var() tests
+--EXTENSIONS--
+sysvshm
 --SKIPIF--
 <?php
-if (!extension_loaded("sysvshm")){ print 'skip'; }
+
 if (!function_exists('ftok')){ print 'skip'; }
 ?>
 --FILE--
@@ -14,7 +16,7 @@ $s = shm_attach($key, 1024);
 try {
     shm_put_var($s, 1, "test string");
 } catch (TypeError $exception) {
-    echo $exception->getMessage() . "\n";
+    echo $exception::class, ': ', $exception->getMessage(), "\n";
 }
 
 var_dump(shm_remove_var($s, -10));

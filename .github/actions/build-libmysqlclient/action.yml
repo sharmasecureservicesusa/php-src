@@ -1,0 +1,31 @@
+name: Build libmysqlclient
+inputs:
+  configurationParameters:
+    default: ''
+    required: false
+  version:
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -x
+        MYSQL_VERSION=${{ inputs.version }}
+        LIBMYSQL=$(curl -fsSL "https://dev.mysql.com/downloads/mysql/$MYSQL_VERSION.html?os=2" |
+          grep -Eo "mysql-${MYSQL_VERSION/./\\.}(\.[0-9]+)*-linux-glibc2\.28-x86_64\.tar\.xz" |
+          head -n1)
+        MYSQL_DIR=$HOME/mysql-$MYSQL_VERSION
+        mkdir -p $MYSQL_DIR
+        URL=https://cdn.mysql.com/Downloads/MySQL-$MYSQL_VERSION/$LIBMYSQL
+        wget -nv $URL
+        tar -xf $LIBMYSQL --strip-components=1 -C $MYSQL_DIR
+        PDO_MYSQL=${MYSQL_DIR}
+        ./buildconf --force
+        ./configure ${{ inputs.configurationParameters }} \
+          --enable-option-checking=fatal \
+          --disable-all \
+          --enable-pdo \
+          --with-pdo-mysql=${PDO_MYSQL}
+        make clean
+        make -j$(/usr/bin/nproc) >/dev/null

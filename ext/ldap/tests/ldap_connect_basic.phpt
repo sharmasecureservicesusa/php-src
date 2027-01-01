@@ -3,15 +3,15 @@ ldap_connect() - Basic connection
 --CREDITS--
 Patrick Allaert <patrickallaert@php.net>
 # Belgian PHP Testfest 2009
---SKIPIF--
-<?php require_once('skipif.inc'); ?>
+--EXTENSIONS--
+ldap
 --FILE--
 <?php
 require "connect.inc";
 
-$link = ldap_connect($host, $port);
+$link = ldap_connect($uri);
 var_dump($link);
 ?>
 --EXPECTF--
-object(LDAP)#%d (0) {
+object(LDAP\Connection)#%d (0) {
 }

@@ -1,9 +1,10 @@
 --TEST--
-XMLReader: Expand into existing DOM documet
+XMLReader: Expand into existing DOM document
+--EXTENSIONS--
+xmlreader
+dom
 --SKIPIF--
-<?php if (!extension_loaded("xmlreader")) print "skip";
-if (!extension_loaded("dom")) print "skip DOM extension required";
-$reader = new XMLReader();
+<?php $reader = new XMLReader();
 if (!method_exists($reader, 'expand')) print "skip";
 ?>
 --FILE--

@@ -1,20 +1,15 @@
 --TEST--
 Phar: truncated tar
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --FILE--
 <?php
 try {
     $p = new PharData(__DIR__ . '/files/trunc.tar');
 } catch (Exception $e) {
-    echo $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 ?>
---CLEAN--
-<?php
-unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.phar.tar');
-unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.phar');
-?>
 --EXPECTF--
-phar error: "%strunc.tar" is a corrupted tar file (truncated)
+UnexpectedValueException: phar error: "%strunc.tar" is a corrupted tar file (truncated)

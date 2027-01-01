@@ -2,16 +2,16 @@
 Test ReflectionZendExtension class errors
 --CREDITS--
 Gabriel Caruso (carusogabriel34@gmail.com)
---SKIPIF--
-<?php if(!extension_loaded('Zend OPcache')) die('skip Zend OPcache extension not loaded'); ?>
+--EXTENSIONS--
+opcache
 --FILE--
 <?php
 try {
     new ReflectionZendExtension('zend_opcache');
-} catch (ReflectionException $e) {
-    echo $e->getMessage();
+} catch (Throwable $e) {
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 ?>
 --EXPECT--
-Zend Extension "zend_opcache" does not exist
+ReflectionException: Zend Extension "zend_opcache" does not exist

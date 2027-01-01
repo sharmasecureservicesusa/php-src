@@ -1,0 +1,45 @@
+# Lexbor patches
+
+> [!IMPORTANT]
+> This process was largely automated in update-lexbor.sh.
+
+Upon syncing the Lexbor sources, the patches in this directory need to be applied.
+The current Lexbor version is the master branch at commit 3a79abc (3.1.0 in development).
+
+## Overview
+
+This contains the following patch files in mailbox format.
+
+* 0001-Expose-line-and-column-information-for-use-in-PHP.patch
+  A PHP specific patch to expose the line and column number to PHP.
+* 0002-Track-implied-added-nodes-for-options-use-in-PHP.patch
+  A PHP specific patch to track implied added nodes for options.
+* 0003-Patch-utilities-and-data-structure-to-be-able-to-gen.patch
+  A PHP specific patch to patch utilities and data structure to be able to generate smaller lookup tables.
+  This patch won't be upstreamed because it breaks generality of those data structures, i.e. it only works
+  because we only use it for character encoding.
+* 0004-Remove-unused-upper-case-tag-static-data.patch
+  A PHP specific patch to remove unused upper case tag static data. This shrinks the static data size.
+* 0005-Shrink-size-of-static-binary-search-tree.patch
+  A PHP specific patch to shrink the size of the static binary search tree for entities.
+  This shrinks the static data size and reduces data cache pressure.
+* 0006-Patch-out-unused-CSS-style-code.patch
+  A PHP specific patch to remove CSS style and selector bindings from the Lexbor document.
+
+  **Note** for this patch the utilities to generate the tables are also patched.
+  Make sure to apply on a fresh Lexbor clone and run (in `lexbor/utils/encoding`): `python3 single-byte.py` to generate the tables.
+  Also run (in `lexbor/utils/lexbor/html`) `python3 tokenizer_entities_bst.py` to generate the static binary search tree for entities.
+* 0007-Keep-rejecting-the-scope-pseudo-class.patch
+  A PHP specific patch to keep rejecting `:scope`, which PHP's selector matching code does not implement.
+
+## How to apply
+
+* cd into `ext/lexbor/lexbor`
+* `git am -3 ../patches/0001-Expose-line-and-column-information-for-use-in-PHP.patch`
+* `git am -3 ../patches/0002-Track-implied-added-nodes-for-options-use-in-PHP.patch`
+* `git am -3 ../patches/0003-Patch-utilities-and-data-structure-to-be-able-to-gen.patch`
+* `git am -3 ../patches/0004-Remove-unused-upper-case-tag-static-data.patch`
+* `git am -3 ../patches/0005-Shrink-size-of-static-binary-search-tree.patch`
+* `git am -3 ../patches/0006-Patch-out-unused-CSS-style-code.patch`
+* `git am -3 ../patches/0007-Keep-rejecting-the-scope-pseudo-class.patch`
+* `git reset HEAD~7` # 7 is the number of commits created by the above commands

@@ -1,13 +1,14 @@
 --TEST--
 Bug #77935: Crash in mysqlnd_fetch_stmt_row_cursor when calling an SP with a cursor
+--EXTENSIONS--
+mysqli
 --SKIPIF--
 <?php
-require_once('skipif.inc');
-require_once('skipifconnectfailure.inc');
+require_once 'skipifconnectfailure.inc';
 ?>
 --FILE--
 <?php
-require_once(__DIR__ . '/connect.inc');
+require_once __DIR__ . '/connect.inc';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $db = my_mysqli_connect($host, $user, $passwd, $db, $port, $socket);

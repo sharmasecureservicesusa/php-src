@@ -1,7 +1,7 @@
 --TEST--
 Phar::buildFromDirectory() with matching regex
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 phar.readonly=0
@@ -19,8 +19,7 @@ try {
     asort($a);
     var_dump($a);
 } catch (Exception $e) {
-    var_dump(get_class($e));
-    echo $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 var_dump(file_exists(__DIR__ . '/buildfromdirectory5.phar'));

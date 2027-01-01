@@ -1,7 +1,7 @@
 --TEST--
 XMLReader: libxml2 XML Reader, string data
---SKIPIF--
-<?php if (!extension_loaded("xmlreader")) print "skip"; ?>
+--EXTENSIONS--
+xmlreader
 --FILE--
 <?php
 
@@ -20,12 +20,12 @@ $reader = new XMLReader();
 
 try {
     $reader->XML($xmlstring);
-} catch (ValueError $exception) {
-    echo $exception->getMessage() . "\n";
+} catch (Throwable $exception) {
+    echo $exception::class, ': ', $exception->getMessage(), "\n";
 }
 
 ?>
 --EXPECT--
 books
 books
-XMLReader::XML(): Argument #1 ($source) cannot be empty
+ValueError: XMLReader::XML(): Argument #1 ($source) must not be empty

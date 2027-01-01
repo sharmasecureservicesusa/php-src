@@ -1,9 +1,10 @@
 --TEST--
 XMLReader: Expand Error
+--EXTENSIONS--
+xmlreader
+dom
 --SKIPIF--
-<?php if (!extension_loaded("xmlreader")) print "skip";
-if (!extension_loaded("dom")) print "skip DOM extension required";
-$reader = new XMLReader();
+<?php $reader = new XMLReader();
 if (!method_exists($reader, 'expand')) print "skip";
 ?>
 --FILE--
@@ -16,8 +17,8 @@ $reader = new XMLReader();
 
 try {
     $reader->expand();
-} catch (Error $exception) {
-    echo $exception->getMessage() . "\n";
+} catch (Throwable $exception) {
+    echo $exception::class, ': ', $exception->getMessage(), "\n";
 }
 
 $reader->close();
@@ -28,7 +29,7 @@ var_dump($reader->expand());
 $reader->close();
 ?>
 --EXPECTF--
-Data must be loaded before expanding
+Error: Data must be loaded before expanding
 
 Warning: XMLReader::expand(): An Error Occurred while expanding in %s on line %d
 bool(false)

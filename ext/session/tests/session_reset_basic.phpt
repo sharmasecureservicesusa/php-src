@@ -1,11 +1,9 @@
 --TEST--
 Test session_reset() function : basic functionality
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
---INI--
-session.save_path=
-session.name=PHPSESSID
-session.save_handler=files
+<?php include 'skipif.inc'; ?>
 --FILE--
 <?php
 

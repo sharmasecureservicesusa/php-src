@@ -3,12 +3,8 @@ Test if socket_set_option() works, option:SO_RCVTIMEO
 --DESCRIPTION--
 -wrong params
 -set/get params comparison
---SKIPIF--
-<?php
-if (!extension_loaded('sockets')) {
-        die('SKIP sockets extension not available.');
-}
-?>
+--EXTENSIONS--
+sockets
 --FILE--
 <?php
 $socket = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
@@ -20,8 +16,8 @@ socket_set_block($socket);
 //wrong params
 try {
     $retval_1 = socket_set_option($socket, SOL_SOCKET, SO_RCVTIMEO, []);
-} catch (\ValueError $e) {
-    echo $e->getMessage() . \PHP_EOL;
+} catch (\Throwable $e) {
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 //set/get comparison
@@ -34,6 +30,6 @@ var_dump($retval_3 === $options);
 socket_close($socket);
 ?>
 --EXPECT--
-socket_set_option(): Argument #4 ($value) must have key "sec"
+ValueError: socket_set_option(): Argument #4 ($value) must have key "sec"
 bool(true)
 bool(true)

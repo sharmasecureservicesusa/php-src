@@ -1,7 +1,9 @@
 --TEST--
 Test session_unset() function : variation
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
+<?php include 'skipif.inc'; ?>
 --FILE--
 <?php
 

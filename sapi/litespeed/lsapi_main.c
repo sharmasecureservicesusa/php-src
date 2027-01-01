@@ -1,14 +1,12 @@
 /*
    +----------------------------------------------------------------------+
-   | Copyright (c) The PHP Group                                          |
+   | Copyright © The PHP Group and Contributors.                          |
    +----------------------------------------------------------------------+
-   | This source file is subject to version 3.01 of the PHP license,      |
-   | that is bundled with this package in the file LICENSE, and is        |
-   | available at through the world-wide-web at the following url:        |
-   | http://www.php.net/license/3_01.txt.                                 |
-   | If you did not receive a copy of the PHP license and are unable to   |
-   | obtain it through the world-wide-web, please send a note to          |
-   | license@php.net so we can mail you a copy immediately.               |
+   | This source file is subject to the Modified BSD License that is      |
+   | bundled with this package in the file LICENSE, and is available      |
+   | through the World Wide Web at <https://www.php.net/license/>.        |
+   |                                                                      |
+   | SPDX-License-Identifier: BSD-3-Clause                                |
    +----------------------------------------------------------------------+
    | Author: George Wang <gwang@litespeedtech.com>                        |
    +----------------------------------------------------------------------+
@@ -20,6 +18,7 @@
 #include "php_ini.h"
 #include "php_variables.h"
 #include "zend_highlight.h"
+#include "zend_portability.h"
 #include "zend.h"
 #include "ext/standard/basic_functions.h"
 #include "ext/standard/info.h"
@@ -30,17 +29,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#if HAVE_UNISTD_H
+#ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
 
 #include <sys/wait.h>
 #include <sys/stat.h>
 
-#if HAVE_SYS_TYPES_H
-
+#ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h>
-
 #endif
 
 #include <signal.h>
@@ -77,13 +74,6 @@ static char * argv0 = NULL;
 static int  engine = 1;
 static int  parse_user_ini   = 0;
 
-#ifdef ZTS
-zend_compiler_globals    *compiler_globals;
-zend_executor_globals    *executor_globals;
-php_core_globals         *core_globals;
-sapi_globals_struct      *sapi_globals;
-#endif
-
 zend_module_entry litespeed_module_entry;
 
 static void init_sapi_from_env(sapi_module_struct *sapi_module)
@@ -97,7 +87,7 @@ static void init_sapi_from_env(sapi_module_struct *sapi_module)
 /* {{{ php_lsapi_startup */
 static int php_lsapi_startup(sapi_module_struct *sapi_module)
 {
-    if (php_module_startup(sapi_module, NULL, 0)==FAILURE) {
+    if (php_module_startup(sapi_module, NULL)==FAILURE) {
         return FAILURE;
     }
     argv0 = sapi_module->executable_location;
@@ -134,13 +124,16 @@ static void sapi_lsapi_ini_defaults(HashTable *configuration_hash)
 /* {{{ sapi_lsapi_ub_write */
 static size_t sapi_lsapi_ub_write(const char *str, size_t str_length)
 {
-    int ret;
-    int remain;
+    ssize_t ret;
+    size_t remain;
     if ( lsapi_mode ) {
-        ret  = LSAPI_Write( str, str_length );
-        if ( ret < str_length ) {
+        ret = LSAPI_Write( str, str_length );
+        if ( ret < 0 ) {
             php_handle_aborted_connection();
-            return str_length - ret;
+            return 0;
+        } else if ( (size_t) ret < str_length ) {
+            php_handle_aborted_connection();
+            return (size_t) ret;
         }
     } else {
         remain = str_length;
@@ -187,13 +180,15 @@ static int sapi_lsapi_deactivate(void)
 
 
 /* {{{ sapi_lsapi_getenv */
-static char *sapi_lsapi_getenv(const char * name, size_t name_len )
+static zend_string *sapi_lsapi_getenv(const char * name, size_t name_len )
 {
+    char *var = NULL;
     if ( lsapi_mode ) {
-        return LSAPI_GetEnv( name );
+        var = LSAPI_GetEnv( name );
     } else {
-        return getenv( name );
+        var = getenv( name ); /* XXX: Should a SAPI just reflect getenv? */
     }
+    return var ? zend_string_init( var, strlen( var ), 0 ) : NULL;
 }
 /* }}} */
 
@@ -537,12 +532,13 @@ static void log_message (const char *fmt, ...)
 #define DEBUG_MESSAGE(fmt, ...)
 #endif
 
-static int lsapi_activate_user_ini();
+static int lsapi_activate_user_ini(void);
 
-static int sapi_lsapi_activate()
+static int sapi_lsapi_activate(void)
 {
-    char *path, *server_name;
-    size_t path_len, server_name_len;
+    char *path;
+    zend_string *server_name;
+    size_t path_len;
 
     /* PATH_TRANSLATED should be defined at this stage but better safe than sorry :) */
     if (!SG(request_info).path_translated) {
@@ -553,11 +549,10 @@ static int sapi_lsapi_activate()
         server_name = sapi_lsapi_getenv("SERVER_NAME", 0);
         /* SERVER_NAME should also be defined at this stage..but better check it anyway */
         if (server_name) {
-                server_name_len = strlen(server_name);
-                server_name = estrndup(server_name, server_name_len);
-                zend_str_tolower(server_name, server_name_len);
-                php_ini_activate_per_host_config(server_name, server_name_len);
-                efree(server_name);
+                zend_string *lowered = zend_string_tolower(server_name);
+                php_ini_activate_per_host_config(ZSTR_VAL(lowered), ZSTR_LEN(lowered));
+                zend_string_release(lowered);
+                zend_string_release(server_name);
         }
     }
 
@@ -592,7 +587,7 @@ static int sapi_lsapi_activate()
 static sapi_module_struct lsapi_sapi_module =
 {
     "litespeed",
-    "LiteSpeed V7.9",
+    "LiteSpeed V8.3",
 
     php_lsapi_startup,              /* startup */
     php_module_shutdown_wrapper,    /* shutdown */
@@ -617,13 +612,17 @@ static sapi_module_struct lsapi_sapi_module =
     sapi_lsapi_register_variables,  /* register server variables */
     sapi_lsapi_log_message,         /* Log message */
     NULL,                           /* Get request time */
-    NULL,                           /* Child terminate */
 
     STANDARD_SAPI_MODULE_PROPERTIES
 
 };
 /* }}} */
 
+/* SG(request_info).path_translated comes from LSAPI_GetScriptFileName() without
+ * any additional validation; this is intentional, and is the mechanism by which
+ * LiteSpeed communicates the file to execute. The LiteSpeed listener should
+ * only be reachable from trusted callers. See README.md in this directory for
+ * more details. */
 static void init_request_info( void )
 {
     char * pContentType = LSAPI_GetHeader( H_CONTENT_TYPE );
@@ -649,7 +648,7 @@ static int lsapi_execute_script(void)
     char *p;
     int len;
 	zend_stream_init_filename(&file_handle, SG(request_info).path_translated);
-	file_handle->primary_script = 1;
+	file_handle.primary_script = true;
 
     p = argv0;
     *p++ = ':';
@@ -677,10 +676,9 @@ static int do_clean_shutdown = 1;
 static int clean_onexit = 1;
 
 
-static void lsapi_clean_shutdown()
+static void lsapi_clean_shutdown(void)
 {
     struct sigaction act;
-    int sa_rc;
     struct itimerval tmv;
 #if PHP_MAJOR_VERSION >= 7
     zend_string * key;
@@ -689,22 +687,21 @@ static void lsapi_clean_shutdown()
     sigemptyset(&act.sa_mask);
     act.sa_flags = 0;
     act.sa_handler = lsapi_sigsegv;
-    sa_rc = sigaction(SIGINT,  &act, NULL);
-    sa_rc = sigaction(SIGQUIT, &act, NULL);
-    sa_rc = sigaction(SIGILL,  &act, NULL);
-    sa_rc = sigaction(SIGABRT, &act, NULL);
-    sa_rc = sigaction(SIGBUS,  &act, NULL);
-    sa_rc = sigaction(SIGSEGV, &act, NULL);
-    sa_rc = sigaction(SIGTERM, &act, NULL);
-
-    sa_rc = sigaction(SIGPROF, &act, NULL);
+    (void)sigaction(SIGINT,  &act, NULL);
+    (void)sigaction(SIGQUIT, &act, NULL);
+    (void)sigaction(SIGILL,  &act, NULL);
+    (void)sigaction(SIGABRT, &act, NULL);
+    (void)sigaction(SIGBUS,  &act, NULL);
+    (void)sigaction(SIGSEGV, &act, NULL);
+    (void)sigaction(SIGTERM, &act, NULL);
+    (void)sigaction(SIGPROF, &act, NULL);
     memset(&tmv, 0, sizeof(struct itimerval));
     tmv.it_value.tv_sec = 0;
     tmv.it_value.tv_usec = 100000;
     setitimer(ITIMER_PROF, &tmv, NULL);
 
 #if PHP_MAJOR_VERSION >= 7
-    key = zend_string_init("error_reporting", 15, 1);
+    key = ZSTR_INIT_LITERAL("error_reporting", 1);
     zend_alter_ini_entry_chars_ex(key, "0", 1,
                         PHP_INI_SYSTEM, PHP_INI_STAGE_SHUTDOWN, 1);
     zend_string_release(key);
@@ -738,11 +735,9 @@ static void lsapi_atexit(void)
     }
 }
 
-
 static int lsapi_module_main(int show_source)
 {
     struct sigaction act;
-    int sa_rc;
     if (php_request_startup() == FAILURE ) {
         return -1;
     }
@@ -751,13 +746,13 @@ static int lsapi_module_main(int show_source)
         sigemptyset(&act.sa_mask);
         act.sa_flags = SA_NODEFER;
         act.sa_handler = lsapi_sigterm;
-        sa_rc = sigaction( SIGINT, &act, NULL);
-        sa_rc = sigaction( SIGQUIT, &act, NULL);
-        sa_rc = sigaction( SIGILL, &act, NULL);
-        sa_rc = sigaction( SIGABRT, &act, NULL);
-        sa_rc = sigaction( SIGBUS, &act, NULL);
-        sa_rc = sigaction( SIGSEGV, &act, NULL);
-        sa_rc = sigaction( SIGTERM, &act, NULL);
+        (void)sigaction( SIGINT, &act, NULL);
+        (void)sigaction( SIGQUIT, &act, NULL);
+        (void)sigaction( SIGILL, &act, NULL);
+        (void)sigaction( SIGABRT, &act, NULL);
+        (void)sigaction( SIGBUS, &act, NULL);
+        (void)sigaction( SIGSEGV, &act, NULL);
+        (void)sigaction( SIGTERM, &act, NULL);
 
         clean_onexit = 0;
     }
@@ -781,6 +776,11 @@ static int lsapi_module_main(int show_source)
 }
 
 
+/* The use of `type = ZEND_INI_SYSTEM` when the key starts with `\x01\x04` is
+ * intentional - this is the mechanism by which LiteSpeed communicates the
+ * system-level INI options that should be set. This is only called from
+ * override_ini() with LSAPI_ForeachSpecialEnv(). See README.md in this
+ * directory for more details. */
 static int alter_ini( const char * pKey, int keyLen, const char * pValue, int valLen,
                 void * arg )
 {
@@ -834,7 +834,7 @@ static void user_config_cache_entry_dtor(zval *el)
     free(entry);
 }
 
-static void user_config_cache_init()
+static void user_config_cache_init(void)
 {
     zend_hash_init(&user_config_cache, 0, NULL, user_config_cache_entry_dtor, 1);
 }
@@ -907,7 +907,7 @@ static void walk_down_the_path(char* path_start,
 typedef struct {
     char *path;
     uint32_t path_len;
-    char *doc_root;
+    zend_string *doc_root;
     user_config_cache_entry *entry;
 } _lsapi_activate_user_ini_ctx;
 
@@ -931,7 +931,7 @@ static int lsapi_activate_user_ini_basic_checks(_lsapi_activate_user_ini_ctx *ct
     }
 
     ctx->doc_root = sapi_lsapi_getenv("DOCUMENT_ROOT", 0);
-    DEBUG_MESSAGE("doc_root: %s", ctx->doc_root);
+    DEBUG_MESSAGE("doc_root: %s", ctx->doc_root ? ZSTR_VAL(ctx->doc_root) : "(none)");
 
     if (*fn_next) {
         rc = (*fn_next)(ctx, fn_next + 1);
@@ -1027,25 +1027,26 @@ static int lsapi_activate_user_ini_walk_down_the_path(_lsapi_activate_user_ini_c
                                                       void* next)
 {
     time_t request_time = sapi_get_request_time();
+    char *doc_root = ctx->doc_root ? ZSTR_VAL(ctx->doc_root) : NULL;
     uint32_t docroot_len;
     int rc = SUCCESS;
     fn_activate_user_ini_chain_t *fn_next = next;
 
     if (!ctx->entry->expires || request_time > ctx->entry->expires)
     {
-        docroot_len = ctx->doc_root && ctx->doc_root[0]
-                    ? pathlen_without_trailing_slash(ctx->doc_root)
+        docroot_len = doc_root && doc_root[0]
+                    ? pathlen_without_trailing_slash(doc_root)
                     : 0;
 
         int is_outside_of_docroot = !docroot_len ||
                 ctx->path_len < docroot_len ||
-                strncmp(ctx->path, ctx->doc_root, docroot_len) != 0;
+                strncmp(ctx->path, doc_root, docroot_len) != 0;
 
         if (is_outside_of_docroot) {
             php_parse_user_ini_file(ctx->path, PG(user_ini_filename),
                                     &ctx->entry->user_config);
         } else {
-            walk_down_the_path(ctx->doc_root, ctx->path,
+            walk_down_the_path(doc_root, ctx->path,
                                &walk_down_the_path_callback, ctx);
         }
 
@@ -1077,7 +1078,7 @@ static int lsapi_activate_user_ini_finally(_lsapi_activate_user_ini_ctx *ctx,
 
 static int lsapi_activate_user_ini( void )
 {
-    _lsapi_activate_user_ini_ctx ctx;
+    _lsapi_activate_user_ini_ctx ctx = {0};
     /**
      * The reason to have this function list stacked
      * is each function now can define a scoped destructor.
@@ -1097,11 +1098,15 @@ static int lsapi_activate_user_ini( void )
         NULL
     };
 
-    return fn_chain[0](&ctx, (fn_activate_user_ini_chain_t*)(fn_chain + 1));
+    int ret = fn_chain[0](&ctx, (fn_activate_user_ini_chain_t*)(fn_chain + 1));
+    if (ctx.doc_root) {
+        zend_string_release(ctx.doc_root);
+    }
+    return ret;
 }
 
 
-static void override_ini()
+static void override_ini(void)
 {
 
     LSAPI_ForeachSpecialEnv( alter_ini, NULL );
@@ -1200,6 +1205,7 @@ static int parse_opt( int argc, char * argv[], int *climode,
         case '?':
             if ( *((*(p-1))+2) == 's' )
                 exit( 99 );
+            ZEND_FALLTHROUGH;
         case 'h':
         case 'i':
         case 'l':
@@ -1276,11 +1282,7 @@ static int cli_main( int argc, char * argv[] )
                 break;
             case 'v':
                 if (php_request_startup() != FAILURE) {
-#if ZEND_DEBUG
-                    php_printf("PHP %s (%s) (built: %s %s) (DEBUG)\nCopyright (c) The PHP Group\n%s", PHP_VERSION, sapi_module.name, __DATE__, __TIME__, get_zend_version());
-#else
-                    php_printf("PHP %s (%s) (built: %s %s)\nCopyright (c) The PHP Group\n%s", PHP_VERSION, sapi_module.name, __DATE__, __TIME__, get_zend_version());
-#endif
+                    php_print_version(&sapi_module);
 #ifdef PHP_OUTPUT_NEWAPI
                     php_output_end_all();
 #else
@@ -1335,9 +1337,9 @@ static int cli_main( int argc, char * argv[] )
                             file_handle.opened_path = NULL;
                             ret = php_lint_script(&file_handle);
                             if (ret==SUCCESS) {
-                                zend_printf("No syntax errors detected in %s\n", file_handle.filename);
+                                zend_printf("No syntax errors detected in %s\n", ZSTR_VAL(file_handle.filename));
                             } else {
-                                zend_printf("Errors parsing %s\n", file_handle.filename);
+                                zend_printf("Errors parsing %s\n", ZSTR_VAL(file_handle.filename));
                             }
 
                         } else {
@@ -1351,7 +1353,7 @@ static int cli_main( int argc, char * argv[] )
                         php_request_shutdown( NULL );
                     }
                 } else {
-                    php_printf("Could not open input file: %s.\n", *p);
+                    fprintf(stderr, "Could not open input file: %s.\n", *p);
                 }
             } else {
                 cli_usage();
@@ -1403,6 +1405,8 @@ void start_children( int children )
             switch( pid ) {
             case 0: /* children process */
 
+                php_child_init();
+
                 /* don't catch our signals */
                 sigaction( SIGTERM, &old_term, 0 );
                 sigaction( SIGQUIT, &old_quit, 0 );
@@ -1451,7 +1455,7 @@ void setArgv0( int argc, char * argv[] )
 #include <fcntl.h>
 int main( int argc, char * argv[] )
 {
-    int ret;
+    int ret = 0;
     int bindFd;
 
     char * php_ini_path = NULL;
@@ -1472,12 +1476,6 @@ int main( int argc, char * argv[] )
     php_tsrm_startup();
 #endif
 
-#if PHP_MAJOR_VERSION >= 7
-#if defined(ZEND_SIGNALS) || PHP_MINOR_VERSION > 0
-    zend_signal_startup();
-#endif
-#endif
-
     if (argc > 1 ) {
         if ( parse_opt( argc, argv, &climode,
                 &php_ini_path, &php_bind ) == -1 ) {
@@ -1493,11 +1491,6 @@ int main( int argc, char * argv[] )
     sapi_startup(&lsapi_sapi_module);
 
 #ifdef ZTS
-    compiler_globals = ts_resource(compiler_globals_id);
-    executor_globals = ts_resource(executor_globals_id);
-    core_globals = ts_resource(core_globals_id);
-    sapi_globals = ts_resource(sapi_globals_id);
-
     SG(request_info).path_translated = NULL;
 #endif
 
@@ -1518,7 +1511,7 @@ int main( int argc, char * argv[] )
 
     lsapi_sapi_module.ini_defaults = sapi_lsapi_ini_defaults;
 
-    if (php_module_startup(&lsapi_sapi_module, &litespeed_module_entry, 1) == FAILURE) {
+    if (php_module_startup(&lsapi_sapi_module, &litespeed_module_entry) == FAILURE) {
 #ifdef ZTS
         tsrm_shutdown();
 #endif
@@ -1602,13 +1595,7 @@ int main( int argc, char * argv[] )
     return ret;
 }
 
-
 /*   LiteSpeed PHP module starts here */
-
-PHP_FUNCTION(litespeed_request_headers);
-PHP_FUNCTION(litespeed_response_headers);
-PHP_FUNCTION(apache_get_modules);
-PHP_FUNCTION(litespeed_finish_request);
 
 PHP_MINFO_FUNCTION(litespeed);
 
@@ -1670,9 +1657,7 @@ static int add_associate_array( const char * pKey, int keyLen, const char * pVal
 /* {{{ Fetch all HTTP request headers */
 PHP_FUNCTION(litespeed_request_headers)
 {
-    if (zend_parse_parameters_none() == FAILURE) {
-        RETURN_THROWS();
-    }
+    ZEND_PARSE_PARAMETERS_NONE();
 
     array_init(return_value);
 
@@ -1691,13 +1676,12 @@ PHP_FUNCTION(litespeed_response_headers)
     int          len;
     char         headerBuf[SAPI_LSAPI_MAX_HEADER_LENGTH];
 
-    if (zend_parse_parameters_none() == FAILURE) {
-		RETURN_THROWS();
-	}
+    ZEND_PARSE_PARAMETERS_NONE();
 
-    if (!&SG(sapi_headers).headers) {
-        RETURN_FALSE;
+    if (!zend_llist_count(&SG(sapi_headers).headers)) {
+	    RETURN_FALSE;
     }
+
     array_init(return_value);
 
     h = zend_llist_get_first_ex(&SG(sapi_headers).headers, &pos);
@@ -1707,12 +1691,12 @@ PHP_FUNCTION(litespeed_response_headers)
             len = p - h->header;
             if (p && len > 0 && len < LSAPI_RESP_HTTP_HEADER_MAX) {
                 memmove( headerBuf, h->header, len );
-                while( len > 0 && (isspace( headerBuf[len-1])) ) {
+                while( len > 0 && (isspace((unsigned char)headerBuf[len - 1])) ) {
                     --len;
                 }
                 headerBuf[len] = 0;
                 if ( len ) {
-                    while( isspace(*++p));
+                    while(isspace((unsigned char)*++p));
                     add_assoc_string_ex(return_value, headerBuf, len, p);
                 }
             }
@@ -1733,9 +1717,7 @@ PHP_FUNCTION(apache_get_modules)
     };
     const char **name = mod_names;
 
-    if (zend_parse_parameters_none() == FAILURE) {
-		RETURN_THROWS();
-	}
+    ZEND_PARSE_PARAMETERS_NONE();
 
     array_init(return_value);
     while( *name )
@@ -1750,9 +1732,7 @@ PHP_FUNCTION(apache_get_modules)
 /* {{{ Flushes all response data to the client */
 PHP_FUNCTION(litespeed_finish_request)
 {
-	if (zend_parse_parameters_none() == FAILURE) {
-		RETURN_THROWS();
-	}
+    ZEND_PARSE_PARAMETERS_NONE();
 
     php_output_end_all();
     php_header();

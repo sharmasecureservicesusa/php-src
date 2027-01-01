@@ -1,9 +1,7 @@
 --TEST--
 Phar: test nested linked files
---SKIPIF--
-<?php
-if (!extension_loaded("phar")) die("skip");
-?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 --FILE--
@@ -24,4 +22,3 @@ hi there
 hi there
 
 there
-

@@ -24,34 +24,34 @@ class MyArrayIterator extends ArrayIterator
         self::fail(1, __FUNCTION__);
     }
 
-    function rewind()
+    function rewind(): void
     {
         self::fail(2, __FUNCTION__);
-        return parent::rewind();
+        parent::rewind();
     }
 
-    function valid()
+    function valid(): bool
     {
         self::fail(3, __FUNCTION__);
         return parent::valid();
     }
 
-    function current()
+    function current(): mixed
     {
         self::fail(4, __FUNCTION__);
         return parent::current();
     }
 
-    function key()
+    function key(): string|int|null
     {
         self::fail(5, __FUNCTION__);
         return parent::key();
     }
 
-    function next()
+    function next(): void
     {
         self::fail(6, __FUNCTION__);
-        return parent::next();
+        parent::next();
     }
 
     function __destruct()
@@ -72,7 +72,7 @@ class MyArrayIterator extends ArrayIterator
             }
             catch (Exception $e)
             {
-                echo $e->getMessage() . "\n";
+                echo $e::class, ': ', $e->getMessage(), "\n";
             }
             if (isset($skip[self::$fail]))
             {
@@ -92,7 +92,7 @@ MyArrayIterator::test('iterator_count', array(3 => 6));
 ?>
 --EXPECT--
 ===iterator_to_array===
-State 7: __destruct()
+Exception: State 7: __destruct()
 array(2) {
   [0]=>
   int(1)
@@ -100,5 +100,5 @@ array(2) {
   int(2)
 }
 ===iterator_count===
-State 7: __destruct()
+Exception: State 7: __destruct()
 int(2)

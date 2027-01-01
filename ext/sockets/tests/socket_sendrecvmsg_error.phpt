@@ -1,12 +1,15 @@
 --TEST--
 Error during socket_sendmsg() or socket_recvmsg()
+--EXTENSIONS--
+sockets
 --FILE--
 <?php
 
 $socket = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
 socket_sendmsg($socket, [], -1);
+$tcp = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
 $message = ['controllen' => 1];
-socket_recvmsg($socket, $message, -1);
+socket_recvmsg($tcp, $message, 0);
 
 ?>
 --EXPECTF--

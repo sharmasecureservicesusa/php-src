@@ -1,7 +1,7 @@
 --TEST--
 Phar: Phar::extractTo() - .phar safety
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.readonly=0
 --FILE--
@@ -45,8 +45,6 @@ $dir = __DIR__ . '/extract2/';
 @rmdir($dir . 'subdir');
 @rmdir($dir . 'one/level');
 @rmdir($dir . 'one');
-@rmdir($dir);
-$dir = __DIR__ . '/extract1/';
 @rmdir($dir);
 ?>
 --EXPECTF--

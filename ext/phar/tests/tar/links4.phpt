@@ -1,7 +1,7 @@
 --TEST--
 Phar: tar with link to root directory file from root directory file
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 --FILE--
@@ -9,7 +9,7 @@ phar.require_hash=0
 try {
     $p = new PharData(__DIR__ . '/files/tinylink.tar');
 } catch (Exception $e) {
-    echo $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 echo $p['file.txt']->getContent();
 echo $p['link.txt']->getContent();

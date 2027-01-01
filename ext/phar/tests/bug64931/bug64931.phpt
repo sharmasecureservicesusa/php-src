@@ -1,7 +1,7 @@
 --TEST--
 Bug #64931 (phar_add_file is too restrictive on filename)
---SKIPIF--
-<?php extension_loaded("phar") or die("skip need ext/phar support"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.readonly=0
 --FILE--
@@ -15,31 +15,31 @@ $phar->addFile(__DIR__."/src/.pharignore", ".pharignore");
 try {
     $phar->addFile(__DIR__."/src/.pharignore", ".phar/gotcha");
 } catch (Exception $e) {
-    echo "CAUGHT: ". $e->getMessage() ."\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 try {
     $phar->addFromString(".phar", "gotcha");
 } catch (Exception $e) {
-    echo "CAUGHT: ". $e->getMessage() ."\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 try {
     $phar->addFromString(".phar//", "gotcha");
 } catch (Exception $e) {
-    echo "CAUGHT: ". $e->getMessage() ."\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 try {
     $phar->addFromString(".phar\\", "gotcha");
 } catch (Exception $e) {
-    echo "CAUGHT: ". $e->getMessage() ."\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 try {
     $phar->addFromString(".phar\0", "gotcha");
 } catch (ValueError $e) {
-    echo "CAUGHT: ". $e->getMessage() ."\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 
 ?>
@@ -49,8 +49,8 @@ try {
 ?>
 --EXPECT--
 Test
-CAUGHT: Cannot create any files in magic ".phar" directory
-CAUGHT: Cannot create any files in magic ".phar" directory
-CAUGHT: Cannot create any files in magic ".phar" directory
-CAUGHT: Cannot create any files in magic ".phar" directory
-CAUGHT: Phar::addFromString(): Argument #1 ($localName) must not contain any null bytes
+BadMethodCallException: Cannot create any files in magic ".phar" directory
+BadMethodCallException: Cannot create any files in magic ".phar" directory
+BadMethodCallException: Cannot create any files in magic ".phar" directory
+BadMethodCallException: Cannot create any files in magic ".phar" directory
+ValueError: Phar::addFromString(): Argument #1 ($localName) must not contain any null bytes

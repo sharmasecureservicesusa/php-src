@@ -1,7 +1,7 @@
 --TEST--
 Phar: delete a file within a tar-based .phar
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.readonly=0
 phar.require_hash=0
@@ -44,4 +44,3 @@ Warning: unlink(): phar error: write operations disabled by the php.ini setting 
 This is a
 This is b
 This is b/c
-

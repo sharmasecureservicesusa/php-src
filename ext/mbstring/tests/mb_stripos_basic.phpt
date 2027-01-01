@@ -1,10 +1,9 @@
 --TEST--
 Test mb_stripos() function : basic functionality
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_stripos') or die("skip mb_stripos() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=UTF-8
 --FILE--
 <?php
 /*
@@ -12,8 +11,6 @@ function_exists('mb_stripos') or die("skip mb_stripos() is not available in this
  */
 
 echo "*** Testing mb_stripos() : basic functionality***\n";
-
-mb_internal_encoding('UTF-8');
 
 //ascii strings
 $ascii_haystacks = array(

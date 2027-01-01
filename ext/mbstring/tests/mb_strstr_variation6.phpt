@@ -1,15 +1,12 @@
 --TEST--
 Test mb_strstr() function : variation - case sensitivity
---SKIPIF--
-<?php
-extension_loaded('mbstring') or die('skip');
-function_exists('mb_strstr') or die("skip mb_strstr() is not available in this build");
-?>
+--EXTENSIONS--
+mbstring
+--INI--
+internal_encoding=UTF-8
 --FILE--
 <?php
 echo "*** Testing mb_strstr() : variation ***\n";
-
-mb_internal_encoding('UTF-8');
 
 //ascii
 $string_ascii = 'abcdef';

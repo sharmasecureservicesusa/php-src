@@ -1,5 +1,5 @@
 --TEST--
-Attempt to use a closed FTPConnection
+Attempt to use a closed FTP\Connection
 --EXTENSIONS--
 ftp
 pcntl
@@ -16,9 +16,10 @@ try {
     var_dump(ftp_login($ftp, 'user', 'pass'));
     echo "Login did not throw\n";
 } catch (ValueError $ex) {
-    echo "Exception: ", $ex->getMessage(), "\n";
+    echo $ex::class, ': ', $ex->getMessage(), "\n";
 }
+?>
 --EXPECT--
 bool(true)
 bool(true)
-Exception: FTPConnection is already closed
+ValueError: FTP\Connection is already closed

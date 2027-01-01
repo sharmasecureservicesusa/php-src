@@ -211,6 +211,7 @@ static int read_64bit_transitions(const unsigned char **tzf, timelib_tzinfo *tz)
 			buffer[i] = timelib_conv_int64_signed(buffer[i]);
 			/* Sanity check to see whether TS is just increasing */
 			if (i > 0 && !(buffer[i] > buffer[i - 1])) {
+				timelib_free(buffer);
 				return TIMELIB_ERROR_CORRUPT_TRANSITIONS_DONT_INCREASE;
 			}
 		}
@@ -543,7 +544,7 @@ void timelib_dump_tzinfo(timelib_tzinfo *tz)
 		timelib_free(trans_str);
 	}
 	for (i = 0; i < tz->bit64.leapcnt; i++) {
-		date_str = format_ut_time(tz->trans[i], tz);
+		date_str = format_ut_time(tz->leap_times[i].trans, tz);
 		printf (
 			"%s (%20ld) = %d\n",
 			date_str,
@@ -553,11 +554,22 @@ void timelib_dump_tzinfo(timelib_tzinfo *tz)
 		timelib_free(date_str);
 	}
 
+	if (!tz->posix_string) {
+		printf("\n%43sNo POSIX string\n", "");
+		return;
+	}
+
+	if (strcmp("", tz->posix_string) == 0) {
+		printf("\n%43sEmpty POSIX string\n", "");
+		return;
+	}
+
 	printf("\n%43sPOSIX string: %s\n", "", tz->posix_string);
-	if (tz->posix_info->std) {
+	if (tz->posix_info && tz->posix_info->std) {
 		trans_str = format_offset_type(tz, tz->posix_info->type_index_std_type);
 		printf("%43sstd: %s\n", "", trans_str);
 		timelib_free(trans_str);
+
 		if (tz->posix_info->dst) {
 			trans_str = format_offset_type(tz, tz->posix_info->type_index_dst_type);
 			printf("%43sdst: %s\n", "", trans_str);
@@ -654,7 +666,7 @@ timelib_tzinfo *timelib_parse_tzfile(const char *timezone, const timelib_tzdb *t
 	timelib_tzinfo *tmp;
 	int version;
 	int transitions_result, types_result;
-	unsigned int type; /* TIMELIB_TZINFO_PHP or TIMELIB_TZINFO_ZONEINFO */
+	unsigned int type = TIMELIB_TZINFO_ZONEINFO; /* TIMELIB_TZINFO_PHP or TIMELIB_TZINFO_ZONEINFO */
 
 	*error_code = TIMELIB_ERROR_NO_ERROR;
 
@@ -693,8 +705,10 @@ timelib_tzinfo *timelib_parse_tzfile(const char *timezone, const timelib_tzdb *t
 		}
 
 		read_posix_string(&tzf, tmp);
-		if (!integrate_posix_string(tmp)) {
-			*error_code = TIMELIB_ERROR_POSIX_MISSING_TTINFO;
+		if (strcmp("", tmp->posix_string) == 0) {
+			*error_code = TIMELIB_ERROR_EMPTY_POSIX_STRING;
+		} else if (!integrate_posix_string(tmp)) {
+			*error_code = TIMELIB_ERROR_CORRUPT_POSIX_STRING;
 			timelib_tzinfo_dtor(tmp);
 			return NULL;
 		}
@@ -897,23 +911,64 @@ timelib_time_offset *timelib_get_time_zone_info(timelib_sll ts, timelib_tzinfo *
 	return tmp;
 }
 
+int timelib_get_time_zone_offset_info(timelib_sll ts, timelib_tzinfo *tz, int32_t* offset, timelib_sll* transition_time, unsigned int* is_dst)
+{
+	ttinfo *to;
+	timelib_sll tmp_transition_time;
+
+	if (tz == NULL) {
+		return 0;
+	}
+
+	if ((to = timelib_fetch_timezone_offset(tz, ts, &tmp_transition_time))) {
+		if (offset) {
+			*offset = to->offset;
+		}
+		if (is_dst) {
+			*is_dst = to->isdst;
+		}
+		if (transition_time) {
+			*transition_time = tmp_transition_time;
+		}
+		return 1;
+	}
+	return 0;
+}
+
 timelib_sll timelib_get_current_offset(timelib_time *t)
 {
-	timelib_time_offset *gmt_offset;
-	timelib_sll retval;
-
 	switch (t->zone_type) {
 		case TIMELIB_ZONETYPE_ABBR:
 		case TIMELIB_ZONETYPE_OFFSET:
 			return t->z + (t->dst * 3600);
 
-		case TIMELIB_ZONETYPE_ID:
-			gmt_offset = timelib_get_time_zone_info(t->sse, t->tz_info);
-			retval = gmt_offset->offset;
-			timelib_time_offset_dtor(gmt_offset);
-			return retval;
+		case TIMELIB_ZONETYPE_ID: {
+			int32_t      offset = 0;
+			timelib_get_time_zone_offset_info(t->sse, t->tz_info, &offset, NULL, NULL);
+			return offset;
+		}
 
 		default:
 			return 0;
 	}
+}
+
+int timelib_same_timezone(timelib_time *one, timelib_time *two)
+{
+    if (one->zone_type != two->zone_type) {
+        return 0;
+    }
+
+    if (one->zone_type == TIMELIB_ZONETYPE_ABBR || one->zone_type == TIMELIB_ZONETYPE_OFFSET) {
+        if ((one->z + (one->dst * 3600)) == (two->z + (two->dst * 3600))) {
+            return 1;
+        }
+        return 0;
+    }
+
+    if (one->zone_type == TIMELIB_ZONETYPE_ID && strcmp(one->tz_info->name, two->tz_info->name) == 0) {
+        return 1;
+    }
+
+    return 0;
 }

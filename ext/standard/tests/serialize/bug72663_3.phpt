@@ -1,7 +1,7 @@
 --TEST--
 Bug #72663 (3): If unserialization fails, don't initialize the session with the result
---SKIPIF--
-<?php if (!extension_loaded('session')) die('skip Session extension required'); ?>
+--EXTENSIONS--
+session
 --INI--
 session.serialize_handler=php_serialize
 --FILE--
@@ -12,7 +12,7 @@ session_decode($sess);
 var_dump($_SESSION);
 ?>
 --EXPECTF--
-Notice: session_decode(): Unexpected end of serialized data in %s on line %d
+Warning: session_decode(): Unexpected end of serialized data in %s on line %d
 
 Warning: session_decode(): Failed to decode session object. Session has been destroyed in %s on line %d
 array(0) {

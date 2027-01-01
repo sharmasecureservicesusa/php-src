@@ -1,9 +1,9 @@
 --TEST--
 Bug #71972 (Cyclic references causing session_start(): Failed to decode session object)
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
---INI--
-session.save_handler=files
+<?php include 'skipif.inc'; ?>
 --FILE--
 <?php
 ob_start();

@@ -1,11 +1,7 @@
 --TEST--
 Test compress.zlib:// scheme with the directory functions
---SKIPIF--
-<?php
-if (!extension_loaded("zlib")) {
-    print "skip - ZLIB extension not loaded";
-}
-?>
+--EXTENSIONS--
+zlib
 --FILE--
 <?php
 $inputFileName = __DIR__."/dir.gz";
@@ -19,6 +15,6 @@ var_dump(rmdir($srcFile));
 bool(false)
 bool(false)
 
-Warning: opendir(compress.zlib://%s/dir.gz): Failed to open directory: not implemented in %s on line %d
+Warning: opendir(): Failed to open directory: not implemented in %s on line %d
 bool(false)
 bool(false)

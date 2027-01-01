@@ -1,13 +1,13 @@
 --TEST--
 unset($_SESSION["name"]); test
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
+<?php include 'skipif.inc'; ?>
 --INI--
 session.use_cookies=0
 session.use_strict_mode=0
 session.cache_limiter=
-session.serialize_handler=php
-session.save_handler=files
 --FILE--
 <?php
 error_reporting(E_ALL);

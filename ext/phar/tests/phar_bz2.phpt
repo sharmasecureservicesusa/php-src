@@ -1,10 +1,8 @@
 --TEST--
 Phar: bzipped phar
---SKIPIF--
-<?php
-if (!extension_loaded("phar")) die("skip");
-if (!extension_loaded("bz2")) die("skip bz2 not available");
-?>
+--EXTENSIONS--
+phar
+bz2
 --INI--
 phar.readonly=0
 phar.require_hash=0
@@ -43,7 +41,7 @@ var_dump($b->isCompressed() == Phar::BZ2);
 try {
 $b->isFileFormat(25);
 } catch (Exception $e) {
-echo $e->getMessage(),"\n";
+echo $e::class, ': ', $e->getMessage(), "\n";
 }
 ?>
 --CLEAN--
@@ -56,4 +54,4 @@ string(9) "it worked"
 string(%d) "phar://%sphar_bz2.phar/tar_004.php"
 bool(true)
 bool(true)
-Unknown file format specified
+PharException: Unknown file format specified

@@ -4,16 +4,12 @@ Test basic function : variation5 use_trans_sid
 session.use_strict_mode=0
 session.use_only_cookies=0
 session.use_trans_sid=1
-session.save_handler=files
-session.hash_bits_per_character=4
-session.hash_function=0
-session.gc_probability=1
 session.gc_divisor=1000
 session.gc_maxlifetime=300
-session.save_path=
-session.name=PHPSESSID
+--EXTENSIONS--
+session
 --SKIPIF--
-<?php include('skipif.inc'); ?>
+<?php include 'skipif.inc'; ?>
 --FILE--
 <?php
 ob_start();
@@ -234,7 +230,12 @@ var_dump(session_destroy());
 
 ob_end_flush();
 ?>
---EXPECT--
+--EXPECTF--
+Deprecated: PHP Startup: Disabling session.use_only_cookies INI setting is deprecated in Unknown on line 0
+
+Deprecated: PHP Startup: Enabling session.use_trans_sid INI setting is deprecated in Unknown on line 0
+
+Deprecated: ini_set(): Usage of session.trans_sid_hosts INI setting is deprecated in %s on line 5
 *** Testing basic session functionality : variation5 use_trans_sid ***
 *** Test trans sid ***
 

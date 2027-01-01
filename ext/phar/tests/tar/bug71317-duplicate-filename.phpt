@@ -1,8 +1,8 @@
 --TEST--
 Bug #71317: regression in opening tar based phar files
---SKIPIF--
-<?php if (!extension_loaded('phar')) die('skip'); ?>
-<?php if (!extension_loaded("zlib")) die("skip zlib not available"); ?>
+--EXTENSIONS--
+phar
+zlib
 --FILE--
 <?php
 include __DIR__ . '/files/tarmaker.php.inc';
@@ -32,7 +32,7 @@ try {
         throw new Exception(sprintf('Contents of file2.txt ("%s") is invalid, expected "%s"', $fileContent, $expectedContent));
     }
 } catch(Exception $e) {
-    echo $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 ?>
 ===DONE===

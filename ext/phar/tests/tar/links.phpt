@@ -1,7 +1,7 @@
 --TEST--
 Phar: tar with hard link and symbolic link
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip"); ?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 --FILE--
@@ -11,7 +11,7 @@ copy(__DIR__ . '/files/links.tar', $fname);
 try {
     $p = new PharData($fname);
 } catch (Exception $e) {
-    echo $e->getMessage() . "\n";
+    echo $e::class, ': ', $e->getMessage(), "\n";
 }
 var_dump($p['testit/link']->getContent());
 var_dump($p['testit/hard']->getContent());

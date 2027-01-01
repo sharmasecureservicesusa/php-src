@@ -1,5 +1,5 @@
 --TEST--
-Testing stream_get_meta_data() "timed_out" field on a udp socket
+Testing stream_get_meta_data() "timed_out" field on a TCP socket
 --FILE--
 <?php
 
@@ -18,7 +18,7 @@ $socket = stream_socket_accept($server);
 var_dump(stream_get_meta_data($client));
 
 echo "\n\nSet a timeout on the client and attempt a read:\n";
-socket_set_timeout($client, 0, 1000);
+stream_set_timeout($client, 0, 1000);
 fread($client, 1);
 var_dump(stream_get_meta_data($client));
 
@@ -27,6 +27,10 @@ fwrite($socket, "12345");
 var_dump(stream_get_meta_data($client));
 
 echo "\n\nRead some data from the client:\n";
+/* The data may take longer than the 1 ms timeout to arrive. */
+$read = [$client];
+$write = $except = null;
+stream_select($read, $write, $except, 10);
 fread($client, 5);
 var_dump(stream_get_meta_data($client));
 
@@ -36,7 +40,7 @@ fclose($server);
 
 ?>
 --EXPECTF--
-array(7) {
+array(8) {
   ["timed_out"]=>
   bool(false)
   ["blocked"]=>
@@ -51,11 +55,13 @@ array(7) {
   int(0)
   ["seekable"]=>
   bool(false)
+  ["uri"]=>
+  string(21) "tcp://127.0.0.1:31332"
 }
 
 
 Set a timeout on the client and attempt a read:
-array(7) {
+array(8) {
   ["timed_out"]=>
   bool(true)
   ["blocked"]=>
@@ -70,11 +76,13 @@ array(7) {
   int(0)
   ["seekable"]=>
   bool(false)
+  ["uri"]=>
+  string(21) "tcp://127.0.0.1:31332"
 }
 
 
 Write some data from the server:
-array(7) {
+array(8) {
   ["timed_out"]=>
   bool(true)
   ["blocked"]=>
@@ -89,11 +97,13 @@ array(7) {
   int(0)
   ["seekable"]=>
   bool(false)
+  ["uri"]=>
+  string(21) "tcp://127.0.0.1:31332"
 }
 
 
 Read some data from the client:
-array(7) {
+array(8) {
   ["timed_out"]=>
   bool(false)
   ["blocked"]=>
@@ -108,4 +118,6 @@ array(7) {
   int(0)
   ["seekable"]=>
   bool(false)
+  ["uri"]=>
+  string(21) "tcp://127.0.0.1:31332"
 }

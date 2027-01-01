@@ -1,10 +1,7 @@
 --TEST--
 Test parameter handling in socket_select().
---SKIPIF--
-<?php
-if (!extension_loaded('sockets')) {
-    die('SKIP The sockets extension is not loaded.');
-}
+--EXTENSIONS--
+sockets
 --FILE--
 <?php
 $sockets = null;
@@ -14,12 +11,12 @@ $time    = 0;
 
 try {
     socket_select($sockets, $write, $except, $time);
-} catch (ValueError $exception) {
-    echo $exception->getMessage() . "\n";
+} catch (Throwable $exception) {
+    echo $exception::class, ': ', $exception->getMessage(), "\n";
 }
 ?>
---EXPECTF--
-socket_select(): At least one array argument must be passed
+--EXPECT--
+ValueError: socket_select(): At least one array argument must be passed
 --CREDITS--
 Till Klampaeckel, till@php.net
 Berlin TestFest 2009

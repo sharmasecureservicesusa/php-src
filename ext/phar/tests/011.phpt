@@ -1,7 +1,7 @@
 --TEST--
 Phar::mapPhar filesize too small in manifest
---SKIPIF--
-<?php if (!extension_loaded("phar")) die("skip");?>
+--EXTENSIONS--
+phar
 --INI--
 phar.require_hash=0
 --FILE--
@@ -21,10 +21,10 @@ try {
 include $fname;
 echo file_get_contents('phar://hio/a');
 } catch (Exception $e) {
-echo $e->getMessage();
+echo $e::class, ': ', $e->getMessage(), PHP_EOL;
 }
 ?>
 --CLEAN--
 <?php unlink(__DIR__ . '/' . basename(__FILE__, '.clean.php') . '.phar.php'); ?>
 --EXPECTF--
-internal corruption of phar "%s" (compressed and uncompressed size does not match for uncompressed entry)
+PharException: internal corruption of phar "%s" (compressed and uncompressed size does not match for uncompressed entry)

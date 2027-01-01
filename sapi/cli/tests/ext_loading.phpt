@@ -2,14 +2,10 @@
 Extension loading
 --SKIPIF--
 <?php
-$extDir = ini_get('extension_dir');
-if (!file_exists($extDir . '/opcache.so') && !file_exists($extDir . '/php_opcache.dll')) {
-    die('skip Opcache shared object not found in extension_dir');
-}
+require dirname(__DIR__, 3) . '/ext/dl_test/tests/skip.inc';
 ?>
 --FILE--
 <?php
-
 
 function loadZendExt($extension) {
     $cmd = [
@@ -19,14 +15,14 @@ function loadZendExt($extension) {
         '-r', 'echo "Done.";'
     ];
     $proc = proc_open($cmd, [['null'], ['pipe', 'w'], ['redirect', 1]], $pipes);
-    echo "Output: ", stream_get_contents($pipes[1]), "\n";
+    echo "#####OUTPUT_BEGIN####\n", stream_get_contents($pipes[1]), "\n######OUTPUT_END#####\n";
 }
 
 echo "Only extension name:\n";
-loadZendExt('opcache');
+loadZendExt('dl_test');
 
 echo "Name with file extension:\n";
-$name = PHP_OS_FAMILY == 'Windows' ? 'php_opcache.dll' : 'opcache.so';
+$name = PHP_OS_FAMILY == 'Windows' ? 'php_dl_test.dll' : 'dl_test.so';
 loadZendExt($name);
 
 echo "Absolute path:\n";
@@ -47,19 +43,31 @@ loadZendExt($path);
 ?>
 --EXPECTF--
 Only extension name:
-Output: Done.
+#####OUTPUT_BEGIN####
+Done.
+######OUTPUT_END#####
 Name with file extension:
-Output: Done.
+#####OUTPUT_BEGIN####
+Done.
+######OUTPUT_END#####
 Absolute path:
-Output: Done.
+#####OUTPUT_BEGIN####
+Done.
+######OUTPUT_END#####
 Unknown extension name (unknown):
-Output: 
+#####OUTPUT_BEGIN####
+
 Warning: Failed loading Zend extension 'unknown_ext' (tried: %s) in Unknown on line 0
 Done.
+######OUTPUT_END#####
 Name with file extension (unknown):
-Output: 
+#####OUTPUT_BEGIN####
+
 Warning: Failed loading Zend extension '%Sunknown_ext%S' (tried: %s) in Unknown on line 0
 Done.
+######OUTPUT_END#####
 Absolute path (unknown):
-Output: Failed loading %s
+#####OUTPUT_BEGIN####
+Failed loading %s
 Done.
+######OUTPUT_END#####

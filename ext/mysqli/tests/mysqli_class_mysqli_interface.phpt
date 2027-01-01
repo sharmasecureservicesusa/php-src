@@ -1,13 +1,14 @@
 --TEST--
 Interface of the class mysqli
+--EXTENSIONS--
+mysqli
 --SKIPIF--
 <?php
-require_once('skipif.inc');
-require_once('skipifconnectfailure.inc');
+require_once 'skipifconnectfailure.inc';
 ?>
 --FILE--
 <?php
-    require('connect.inc');
+    require 'connect.inc';
 
     $mysqli = new mysqli($host, $user, $passwd, $db, $port, $socket);
     $link = my_mysqli_connect($host, $user, $passwd, $db, $port, $socket);
@@ -28,6 +29,7 @@ require_once('skipifconnectfailure.inc');
         'connect'				=> true,
         'dump_debug_info'		=> true,
         'escape_string'			=> true,
+        'execute_query'			=> true,
         'get_charset'			=> true,
         'get_client_info'		=> true,
         'get_server_info'		=> true,
@@ -41,6 +43,7 @@ require_once('skipifconnectfailure.inc');
         'ping'					=> true,
         'prepare'				=> true,
         'query'					=> true,
+        'quote_string'			=> true,
         'real_connect'			=> true,
         'real_escape_string'	=> true,
         'real_query'			=> true,
@@ -59,13 +62,10 @@ require_once('skipifconnectfailure.inc');
         'use_result'			=> true,
     );
 
-    if ($IS_MYSQLND) {
-        // mysqlnd only
-        /* $expected_methods['get_client_stats']	= true; */
-        $expected_methods['get_connection_stats']	= true;
-        $expected_methods['reap_async_query']	= true;
-        $expected_methods['poll'] = true;
-    }
+    /* $expected_methods['get_client_stats']	= true; */
+    $expected_methods['get_connection_stats']	= true;
+    $expected_methods['reap_async_query']	= true;
+    $expected_methods['poll'] = true;
 
     /* we should add ruled when to expect them */
     if (function_exists('mysqli_debug'))
@@ -115,7 +115,7 @@ require_once('skipifconnectfailure.inc');
 
     $expected_object_variables = [];
 
-    $variables = get_class_vars(get_class($mysqli));
+    $variables = array_flip(array_map(fn($p) => $p->name, (new ReflectionClass($mysqli))->getProperties()));
     foreach ($variables as $var => $v) {
         if (isset($expected_class_variables[$var])) {
             unset($expected_class_variables[$var]);

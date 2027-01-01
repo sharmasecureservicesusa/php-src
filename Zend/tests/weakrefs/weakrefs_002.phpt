@@ -6,14 +6,18 @@ $wr = WeakReference::create(new stdClass);
 
 try {
     serialize($wr);
-} catch (Exception $ex) {
-    var_dump($ex->getMessage());
+} catch (Throwable $ex) {
+    echo $ex::class, ': ', $ex->getMessage(), "\n";
 }
 
 $wrs = 'O:13:"WeakReference":0:{}';
 
-var_dump(@unserialize($wrs));
+try {
+	var_dump(unserialize($wrs));
+} catch (Throwable $ex) {
+    echo $ex::class, ': ', $ex->getMessage(), "\n";
+}
 ?>
 --EXPECT--
-string(47) "Serialization of 'WeakReference' is not allowed"
-bool(false)
+Exception: Serialization of 'WeakReference' is not allowed
+Exception: Unserialization of 'WeakReference' is not allowed
